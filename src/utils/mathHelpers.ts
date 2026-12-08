@@ -419,8 +419,30 @@ export const getFormattedMultiplier = (multiplier: number) => {
 };
 
 /**
- * Calculates the required amount of FLUX to burn to reach a specific burn multiplier.
- * This function performs complex arithmetic based on global and personal burn statistics.
+ * Result type of `getBurnTargetRequirement`.
+ */
+export enum BurnTargetStatus {
+	/** The address must burn more tokens to get the target burn multiplier. */
+	BurnRequired = 'BurnRequired',
+	/** The tokens that the address burned before are sufficient for the target burn multiplier. */
+	AlreadyReached = 'AlreadyReached',
+	/** No burn amount gives the target burn multiplier with this locked amount. */
+	NotReachable = 'NotReachable',
+}
+
+/** Smart contract token amounts have 18 decimals. */
+const TOKEN_AMOUNT_DIVISOR = new Big(10).pow(18);
+
+/**
+ * Calculates the amount of FLUX to burn to get a specified burn multiplier.
+ *
+ * The contract formula is:
+ * `multiplier - minimum = (myFluxBurned / myDamLockedIn) / (globalFluxBurned / globalDamLockedIn)`.
+ * A burn increases `myFluxBurned` and `globalFluxBurned` by the same amount.
+ *
+ * `globalDamLockedIn` must include `myDamLockedIn`. For an address that is not locked, the caller
+ * must add the forecasted amount to the global total (a lock increases the two values).
+ *
  * @param {object} params - The parameters for the calculation.
  * @param {Ecosystem} params.ecosystem - The current blockchain ecosystem.
  * @param {Big} params.globalFluxBurned - The total amount of FLUX burned globally.
@@ -428,9 +450,9 @@ export const getFormattedMultiplier = (multiplier: number) => {
  * @param {Big} params.globalDamLockedIn - The total amount of DAM locked globally.
  * @param {Big} params.myFluxBurned - The amount of FLUX burned by the current user.
  * @param {Big} params.myDamLockedIn - The amount of DAM locked by the current user.
- * @returns {Big} The calculated amount of FLUX (in decimal form) required to burn.
+ * @returns The status of the target and the amount of FLUX (in decimal form) left to burn.
  */
-export const getRequiredFluxToBurnDecimal = ({
+export const getBurnTargetRequirement = ({
 	ecosystem,
 	globalFluxBurned,
 	targetMultiplier,
@@ -447,20 +469,28 @@ export const getRequiredFluxToBurnDecimal = ({
 }) => {
 	const { minBurnMultiplier } = getEcosystemConfig(ecosystem);
 
-	const top = new Big(-1)
-		.mul(targetMultiplier - minBurnMultiplier)
+	const targetBurnRatio = new Big(targetMultiplier - minBurnMultiplier);
+
+	// Zero or less: the tokens that the address burned before already give the target multiplier.
+	const missingBurnWeight = targetBurnRatio
 		.mul(globalFluxBurned)
 		.mul(myDamLockedIn)
-		.add(new Big(globalDamLockedIn).mul(myFluxBurned));
-
-	const bottom = new Big(-1)
-		.mul(globalDamLockedIn)
-		.add(new Big(targetMultiplier - minBurnMultiplier).mul(myDamLockedIn));
-	if (bottom.eq(new Big(0))) {
-		return new Big(0);
+		.sub(globalDamLockedIn.mul(myFluxBurned));
+	if (missingBurnWeight.lte(0)) {
+		return { status: BurnTargetStatus.AlreadyReached, fluxRequiredToBurn: new Big(0) };
 	}
 
-	return top.div(bottom).div(new Big(10).pow(18));
+	// Each burned token also increases the global burned total, thus the burn ratio has a limit of
+	// `globalDamLockedIn / myDamLockedIn`. Zero or less: the target is at or above that limit.
+	const lockedAmountMargin = globalDamLockedIn.sub(targetBurnRatio.mul(myDamLockedIn));
+	if (lockedAmountMargin.lte(0)) {
+		return { status: BurnTargetStatus.NotReachable, fluxRequiredToBurn: new Big(0) };
+	}
+
+	return {
+		status: BurnTargetStatus.BurnRequired,
+		fluxRequiredToBurn: missingBurnWeight.div(lockedAmountMargin).div(TOKEN_AMOUNT_DIVISOR),
+	};
 };
 
 /**

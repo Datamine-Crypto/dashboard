@@ -1,6 +1,7 @@
 import { Game } from '@/app/interfaces';
 import ecosystemLogoSvg from '@/react/svgs/arbiFluxLogo.svg';
 import { EcosystemConfig, Layer, LiquidityPoolType } from '@/app/configs/config.common';
+import { lockArbiFluxUniswapV4Pool } from '@/app/configs/uniswapV4Pools';
 
 /**
  * Provides the complete configuration for the Arbitrum L2 (FLUX/ArbiFLUX) ecosystem.
@@ -74,8 +75,8 @@ export const getFluxArbiFluxEcosystemConfig = () => {
 		lockableUniswapV3L1EthTokenContractAddress: undefined,
 		mintableUniswapV3L1EthTokenContractAddress: undefined,
 		lockableMintableUniswapV3L1PoolAddress: undefined,
-		lockableMintableUniswapV4PoolId: undefined,
-		uniswapV4StateViewAddress: undefined,
+		// Uniswap V4 pools counted toward available liquidity (only the ArbiFLUX side counts here)
+		uniswapV4LiquidityPools: [lockArbiFluxUniswapV4Pool],
 		lockedLiquidityUniswapAddress: undefined,
 		lockableSushiSwapL2EthPairSwapPairs: undefined,
 	} satisfies EcosystemConfig;

@@ -46,7 +46,12 @@ import lockquidityLogo from '@/react/svgs/lockquidity.svg';
 import damLogo from '@/react/svgs/logo.svg';
 import { DialogType, Game, Token } from '@/app/interfaces';
 import { formatMoney } from '@/utils/formatMoney';
-import { getRequiredFluxToBurn, getRequiredFluxToBurnDecimal, numberWithCommas } from '@/utils/mathHelpers';
+import {
+	BurnTargetStatus,
+	getBurnTargetRequirement,
+	getRequiredFluxToBurn,
+	numberWithCommas,
+} from '@/utils/mathHelpers';
 import {
 	formatBigInt,
 	getBlocksRemaining,
@@ -270,6 +275,53 @@ const CallToActionCard: React.FC = () => {
 			</>
 		);
 	};
+	/**
+	 * Card title with the forecasting calculator toggle on the right.
+	 * All validator states use it (minting not enabled, validator not started, validator started).
+	 */
+	const getTitleWithForecastToggle = (titleText: React.ReactNode) => {
+		return (
+			<Grid container sx={{ justifyContent: 'space-between' }}>
+				<Grid>{titleText}</Grid>
+				<Grid>
+					<FormControlLabel
+						value="start"
+						control={
+							<Switch
+								checked={forecastSettings.enabled}
+								color="secondary"
+								onChange={() => dispatch({ type: commonLanguage.commands.Forecasting.ToggleMode })}
+							/>
+						}
+						label={
+							<Grid container sx={{ alignItems: 'center' }}>
+								<Grid>
+									<Box
+										sx={{
+											mr: 0.5,
+										}}
+									>
+										<DateRangeIcon color={forecastSettings.enabled ? 'secondary' : undefined} />
+									</Box>
+								</Grid>
+								<Grid>
+									{forecastSettings.enabled ? (
+										<Typography component="div" color="secondary">
+											Forecasting Calculator Enabled
+										</Typography>
+									) : (
+										<Typography component="div">Forecasting Calculator</Typography>
+									)}
+								</Grid>
+							</Grid>
+						}
+						labelPlacement="start"
+					/>
+				</Grid>
+			</Grid>
+		);
+	};
+	const liquidityDashboardTitle = getTitleWithForecastToggle(<>Liquidity Dashboard{getMintHeaderLabel()}</>);
 	const getCtaDetails = () => {
 		const isForecastingModeEnabled = forecastSettings.enabled;
 		if (addressTokenDetails.isFluxOperator || isForecastingModeEnabled) {
@@ -866,22 +918,50 @@ const CallToActionCard: React.FC = () => {
 						return getFormattedMultiplier(addressDetails.addressTimeMultiplier);
 					};
 					const getBurnBonusDescription = () => {
-						const getTargetBurnMultiplierDecimal = () => {
-							if (forecastSettings.enabled) {
-								return forecastSettings.forecastBurn / 10000;
-							}
-							return 1;
-						};
-						if (forecastSettings.enabled) {
-							const fluxRequiredToBurn = getRequiredFluxToBurnDecimal({
-								ecosystem,
-								globalFluxBurned: new Big(addressDetails.globalBurnedAmount.toString()),
-								targetMultiplier: getTargetBurnMultiplierDecimal(),
-								globalDamLockedIn: new Big(addressDetails.globalLockedAmount.toString()),
-								myFluxBurned: new Big(addressLock.burnedAmount.toString()),
-								myDamLockedIn: new Big(forecastSettings.amount.toString()),
-							});
-							if (fluxRequiredToBurn.gt(new Big(0))) {
+						const defaultDescription = <>{`(Applied at time of mint, x${maxBurnMultiplier} max)`}</>;
+						const targetBurnMultiplier = forecastSettings.forecastBurn / 10000;
+						// The minimum multiplier needs no burn, and a zero amount has no burn ratio.
+						if (
+							!forecastSettings.enabled ||
+							forecastSettings.amount === 0n ||
+							targetBurnMultiplier <= minBurnMultiplier
+						) {
+							return defaultDescription;
+						}
+						const targetBurnMultiplierText = `x ${targetBurnMultiplier.toFixed(4)} burn multiplier`;
+
+						// The forecasted amount replaces the amount that this address has locked now (zero if the
+						// validator is not started). The global total must change by the same difference.
+						const forecastGlobalLockedAmount =
+							addressDetails.globalLockedAmount - addressLock.amount + forecastSettings.amount;
+
+						// With no validator started, the forecast is for a new validator: no tokens burned yet.
+						// Burns from an earlier lock of this address are ignored.
+						const forecastBurnedAmount = isLocked ? addressLock.burnedAmount : 0n;
+
+						const { status, fluxRequiredToBurn } = getBurnTargetRequirement({
+							ecosystem,
+							globalFluxBurned: new Big(addressDetails.globalBurnedAmount.toString()),
+							targetMultiplier: targetBurnMultiplier,
+							globalDamLockedIn: new Big(forecastGlobalLockedAmount.toString()),
+							myFluxBurned: new Big(forecastBurnedAmount.toString()),
+							myDamLockedIn: new Big(forecastSettings.amount.toString()),
+						});
+
+						switch (status) {
+							case BurnTargetStatus.AlreadyReached:
+								return (
+									<>
+										(no more {mintableTokenShortName} to burn for {targetBurnMultiplierText})
+									</>
+								);
+							case BurnTargetStatus.NotReachable:
+								return (
+									<>
+										({targetBurnMultiplierText} is not possible with this {lockableTokenShortName} amount)
+									</>
+								);
+							case BurnTargetStatus.BurnRequired: {
 								const actualFluxRequiredToBurn = fluxRequiredToBurn.mul(new Big(10).pow(18)).round(0).toFixed();
 								const amountToBurnUsd = getPriceToggle({
 									value: BigInt(actualFluxRequiredToBurn),
@@ -896,13 +976,13 @@ const CallToActionCard: React.FC = () => {
 										<strong style={{ color: appPalette.highlight }}>
 											{numberWithCommas(fluxRequiredToBurn.toFixed(4))} {mintableTokenShortName}
 										</strong>{' '}
-										/ <strong style={{ color: appPalette.highlight }}>${amountToBurnUsd}</strong> left to burn for x{' '}
-										{getTargetBurnMultiplierDecimal().toFixed(4)} burn multiplier{')'}
+										/ <strong style={{ color: appPalette.highlight }}>${amountToBurnUsd}</strong> left to burn for{' '}
+										{targetBurnMultiplierText}
+										{')'}
 									</>
 								);
 							}
 						}
-						return <>{`(Applied at time of mint, x${maxBurnMultiplier} max)`}</>;
 					};
 					const getDisabledText = () => {
 						if (!isLocked) {
@@ -1049,50 +1129,7 @@ const CallToActionCard: React.FC = () => {
 					};
 					return {
 						disabledText: getDisabledText(),
-						title: (
-							<>
-								<Grid container sx={{ justifyContent: 'space-between' }}>
-									<Grid>Liquidity Dashboard{getMintHeaderLabel()}</Grid>
-									<Grid>
-										<FormControlLabel
-											value="start"
-											control={
-												<Switch
-													checked={forecastSettings.enabled}
-													color="secondary"
-													onChange={() => dispatch({ type: commonLanguage.commands.Forecasting.ToggleMode })}
-												/>
-											}
-											label={
-												<>
-													<Grid container sx={{ alignItems: 'center' }}>
-														<Grid>
-															<Box
-																sx={{
-																	mr: 0.5,
-																}}
-															>
-																<DateRangeIcon color={forecastSettings.enabled ? 'secondary' : undefined} />
-															</Box>
-														</Grid>
-														<Grid>
-															{forecastSettings.enabled ? (
-																<Typography component="div" color="secondary">
-																	Forecasting Calculator Enabled
-																</Typography>
-															) : (
-																<Typography component="div">Forecasting Calculator</Typography>
-															)}
-														</Grid>
-													</Grid>
-												</>
-											}
-											labelPlacement="start"
-										/>
-									</Grid>
-								</Grid>
-							</>
-						),
+						title: liquidityDashboardTitle,
 						bottomRightItem: (
 							<Grid>
 								<Box
@@ -1247,7 +1284,7 @@ const CallToActionCard: React.FC = () => {
 				}
 			}
 			return {
-				title: <>Start Validator</>,
+				title: getTitleWithForecastToggle('Start Validator'),
 				body: (
 					<>
 						<Box
@@ -1277,50 +1314,7 @@ const CallToActionCard: React.FC = () => {
 			return `To run your own validator you must first enable ${mintableTokenShortName} minting. Click the "Enable" button below to continue.`;
 		};
 		return {
-			title: (
-				<>
-					<Grid container sx={{ justifyContent: 'space-between' }}>
-						<Grid>Liquidity Dashboard {getMintHeaderLabel()}</Grid>
-						<Grid>
-							<FormControlLabel
-								value="start"
-								control={
-									<Switch
-										checked={forecastSettings.enabled}
-										color="secondary"
-										onChange={() => dispatch({ type: commonLanguage.commands.Forecasting.ToggleMode })}
-									/>
-								}
-								label={
-									<>
-										<Grid container sx={{ alignItems: 'center' }}>
-											<Grid>
-												<Box
-													sx={{
-														mr: 0.5,
-													}}
-												>
-													<DateRangeIcon />
-												</Box>
-											</Grid>
-											<Grid>
-												{forecastSettings.enabled ? (
-													<Typography component="div" color="secondary">
-														Forecasting Calculator Enabled
-													</Typography>
-												) : (
-													<Typography component="div">Forecasting Calculator</Typography>
-												)}
-											</Grid>
-										</Grid>
-									</>
-								}
-								labelPlacement="start"
-							/>
-						</Grid>
-					</Grid>
-				</>
-			),
+			title: liquidityDashboardTitle,
 			body: (
 				<>
 					<Box

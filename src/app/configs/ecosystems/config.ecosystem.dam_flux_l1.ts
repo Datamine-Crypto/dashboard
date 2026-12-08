@@ -37,8 +37,7 @@ export const getDamFluxEcosystemConfig = () => {
 		mintableUniswapV3L1EthTokenContractAddress: '0x07aa6584385cca15c2c6e13a5599ffc2d177e33b',
 		// Uniswap V3 L1 DAM / FLUX pool address (1% fee tier)
 		lockableMintableUniswapV3L1PoolAddress: '0x722854152715D1ECaF42461eF8A76526Da9228CD',
-		lockableMintableUniswapV4PoolId: undefined,
-		uniswapV4StateViewAddress: undefined,
+		uniswapV4LiquidityPools: [],
 
 		// Market contract address for Time-in-Market (TIM) - currently null for L1
 		marketAddress: null, // @todo

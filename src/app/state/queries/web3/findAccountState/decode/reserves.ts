@@ -4,6 +4,9 @@ import {
 	getPairPriceRatios,
 	getUniswapV3PriceRatios,
 } from '@/app/state/queries/web3/findAccountState/decode/uniswapV3Price';
+import { getUniswapV4PoolResultKeys } from '@/app/state/queries/web3/findAccountState/calls/poolCalls';
+import { UniswapV4LiquidityPool } from '@/app/configs/uniswapV4Pools';
+import { isSameAddress } from '@/utils/addressHelpers';
 
 /**
  * Decodes Uniswap/SushiSwap pool readings into the reserve and price shape the app consumes.
@@ -134,7 +137,7 @@ export const getMintableTokenPoolReserves = (
 const Q96 = 2n ** 96n;
 
 /**
- * Decodes the Lockable / Mintable Uniswap V4 pool into token amounts.
+ * Decodes one Uniswap V4 pool reading into token amounts.
  *
  * V4 pools have no address of their own (all tokens sit in the shared PoolManager), so balances
  * cannot be read with `balanceOf`. Instead the amounts are derived from in-range liquidity `L`
@@ -142,31 +145,62 @@ const Q96 = 2n ** 96n;
  *   token0 = L / sqrtPrice, token1 = L * sqrtPrice
  * This is exact for full-range positions. Concentrated positions would be overstated.
  *
- * V4 orders the two currencies by address, so the lower address is token0.
- *
  * @param sqrtPriceX96 The pool's `getSlot0` price, as a decimal string.
  * @param liquidity The pool's in-range liquidity from `getLiquidity`, as a decimal string.
- * @param lockableTokenAddress Lockable token contract address.
- * @param mintableTokenAddress Mintable token contract address.
  */
-export const getLockableMintableV4PoolReserves = (
-	sqrtPriceX96: string,
-	liquidity: string,
-	lockableTokenAddress: string,
-	mintableTokenAddress: string
-) => {
+export const getUniswapV4PoolTokenAmounts = (sqrtPriceX96: string, liquidity: string) => {
 	const sqrtPrice = BigInt(sqrtPriceX96);
 	const poolLiquidity = BigInt(liquidity);
 	if (sqrtPrice === 0n || poolLiquidity === 0n) {
-		return { dam: 0n, flux: 0n };
+		return { token0Amount: 0n, token1Amount: 0n };
 	}
 
-	const token0Amount = (poolLiquidity * Q96) / sqrtPrice;
-	const token1Amount = (poolLiquidity * sqrtPrice) / Q96;
-
-	const isLockableToken0 = BigInt(lockableTokenAddress) < BigInt(mintableTokenAddress);
 	return {
-		dam: isLockableToken0 ? token0Amount : token1Amount,
-		flux: isLockableToken0 ? token1Amount : token0Amount,
+		token0Amount: (poolLiquidity * Q96) / sqrtPrice,
+		token1Amount: (poolLiquidity * sqrtPrice) / Q96,
 	};
+};
+
+/**
+ * Sums the lockable (`dam`) and mintable (`flux`) token amounts across the ecosystem's Uniswap V4 pools.
+ *
+ * A pool side counts only when its token is this ecosystem's lockable or mintable token. For example
+ * the LOCK / ArbiFLUX pool adds both sides on the Lockquidity dashboard, but only ArbiFLUX on the
+ * FLUX / ArbiFLUX dashboard.
+ *
+ * @param pools The ecosystem's `uniswapV4LiquidityPools`.
+ * @param decodedResults The decoded multicall results, keyed by `getUniswapV4PoolResultKeys`.
+ * @param lockableTokenAddress Lockable token contract address.
+ * @param mintableTokenAddress Mintable token contract address.
+ */
+export const getUniswapV4PoolsReserves = (
+	pools: UniswapV4LiquidityPool[],
+	decodedResults: Record<string, unknown>,
+	lockableTokenAddress: string,
+	mintableTokenAddress: string
+) => {
+	let dam = 0n;
+	let flux = 0n;
+
+	pools.forEach((pool, poolIndex) => {
+		const { sqrtPriceX96Key, liquidityKey } = getUniswapV4PoolResultKeys(poolIndex);
+		const { token0Amount, token1Amount } = getUniswapV4PoolTokenAmounts(
+			(decodedResults[sqrtPriceX96Key] as string | undefined) ?? '0',
+			(decodedResults[liquidityKey] as string | undefined) ?? '0'
+		);
+		const sides = [
+			{ tokenAddress: pool.token0Address, amount: token0Amount },
+			{ tokenAddress: pool.token1Address, amount: token1Amount },
+		];
+
+		sides.forEach(({ tokenAddress, amount }) => {
+			if (isSameAddress(tokenAddress, lockableTokenAddress)) {
+				dam += amount;
+			} else if (isSameAddress(tokenAddress, mintableTokenAddress)) {
+				flux += amount;
+			}
+		});
+	});
+
+	return { dam, flux };
 };

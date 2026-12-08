@@ -7,7 +7,7 @@ import {
 	getFluxSupplyAddress,
 	getHodlClickerAddressLock,
 	getLockableMintablePoolBalanceCalls,
-	getLockableMintableV4PoolCalls,
+	getUniswapV4PoolCalls,
 	getLockedLiquidityBalanceCall,
 	getUniswapDamPriceCall,
 	getUniswapFluxPriceCall,
@@ -424,8 +424,8 @@ export const buildAccountMulticall = (context: FindAccountStateContext): Record<
 		// DAM / FLUX Uniswap Pool: token balances (L1 only)
 		...getLockableMintablePoolBalanceCalls(context),
 
-		// ArbiFLUX / LOCK Uniswap V4 Pool: price and liquidity
-		...getLockableMintableV4PoolCalls(context),
+		// Uniswap V4 pools (e.g. LOCK / ArbiFLUX): price and liquidity
+		...getUniswapV4PoolCalls(context),
 
 		...getLockedLiquidityBalanceCall(context),
 	};

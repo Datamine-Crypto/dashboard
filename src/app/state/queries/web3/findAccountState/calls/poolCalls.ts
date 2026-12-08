@@ -238,63 +238,76 @@ export const getLockableMintablePoolBalanceCalls = (
 	};
 };
 
+/** Multicall result keys for the V4 pool at `poolIndex` in `config.uniswapV4LiquidityPools`. Shared with the decoder. */
+export const getUniswapV4PoolResultKeys = (poolIndex: number) => ({
+	sqrtPriceX96Key: `uniswapV4Pool${poolIndex}SqrtPriceX96`,
+	liquidityKey: `uniswapV4Pool${poolIndex}Liquidity`,
+});
+
 /**
- * Lockable / Mintable Uniswap V4 pool (for example ArbiFLUX / LOCK), read through the V4 StateView contract.
- * Returns the pool price and in-range liquidity. Token amounts are derived in `getLockableMintableV4PoolReserves`.
+ * Uniswap V4 pools listed in `config.uniswapV4LiquidityPools`, read through the network's StateView contract.
+ * Returns each pool's price and in-range liquidity. Token amounts are derived in `getUniswapV4PoolsReserves`.
  */
-export const getLockableMintableV4PoolCalls = (context: FindAccountStateContext): Record<string, MultiCallParams> => {
-	const { lockableMintableUniswapV4PoolId: poolId, uniswapV4StateViewAddress: stateViewAddress } = context.config;
-	if (!poolId || !stateViewAddress) {
+export const getUniswapV4PoolCalls = (context: FindAccountStateContext): Record<string, MultiCallParams> => {
+	const { uniswapV4LiquidityPools: pools = [], uniswapV4StateViewAddress: stateViewAddress } = context.config;
+	if (!stateViewAddress) {
 		return {};
 	}
 
-	return {
-		lockableMintableV4PoolSqrtPriceX96: {
-			address: stateViewAddress,
-			function: {
-				signature: {
-					name: 'getSlot0',
-					type: 'function',
-					inputs: [{ type: 'bytes32', name: 'poolId' }],
-					outputs: [
-						{ type: 'uint160', name: 'sqrtPriceX96' },
-						{ type: 'int24', name: 'tick' },
-						{ type: 'uint24', name: 'protocolFee' },
-						{ type: 'uint24', name: 'lpFee' },
-					],
-					stateMutability: 'view',
-				} as const,
-				parameters: [poolId],
-			},
-
-			returns: {
-				params: ['uint160'],
-				callback: (sqrtPriceX96: bigint) => {
-					return sqrtPriceX96.toString();
+	return Object.fromEntries(
+		pools.flatMap((pool, poolIndex) => {
+			const { sqrtPriceX96Key, liquidityKey } = getUniswapV4PoolResultKeys(poolIndex);
+			const sqrtPriceX96Call: MultiCallParams = {
+				address: stateViewAddress,
+				function: {
+					signature: {
+						name: 'getSlot0',
+						type: 'function',
+						inputs: [{ type: 'bytes32', name: 'poolId' }],
+						outputs: [
+							{ type: 'uint160', name: 'sqrtPriceX96' },
+							{ type: 'int24', name: 'tick' },
+							{ type: 'uint24', name: 'protocolFee' },
+							{ type: 'uint24', name: 'lpFee' },
+						],
+						stateMutability: 'view',
+					} as const,
+					parameters: [pool.poolId],
 				},
-			},
-		},
-		lockableMintableV4PoolLiquidity: {
-			address: stateViewAddress,
-			function: {
-				signature: {
-					name: 'getLiquidity',
-					type: 'function',
-					inputs: [{ type: 'bytes32', name: 'poolId' }],
-					outputs: [{ type: 'uint128', name: 'liquidity' }],
-					stateMutability: 'view',
-				} as const,
-				parameters: [poolId],
-			},
 
-			returns: {
-				params: ['uint128'],
-				callback: (liquidity: bigint) => {
-					return liquidity.toString();
+				returns: {
+					params: ['uint160'],
+					callback: (sqrtPriceX96: bigint) => {
+						return sqrtPriceX96.toString();
+					},
 				},
-			},
-		},
-	};
+			};
+			const liquidityCall: MultiCallParams = {
+				address: stateViewAddress,
+				function: {
+					signature: {
+						name: 'getLiquidity',
+						type: 'function',
+						inputs: [{ type: 'bytes32', name: 'poolId' }],
+						outputs: [{ type: 'uint128', name: 'liquidity' }],
+						stateMutability: 'view',
+					} as const,
+					parameters: [pool.poolId],
+				},
+
+				returns: {
+					params: ['uint128'],
+					callback: (liquidity: bigint) => {
+						return liquidity.toString();
+					},
+				},
+			};
+			return [
+				[sqrtPriceX96Key, sqrtPriceX96Call],
+				[liquidityKey, liquidityCall],
+			];
+		})
+	);
 };
 
 export const getLockedLiquidityBalanceCall = (context: FindAccountStateContext): Record<string, MultiCallParams> => {

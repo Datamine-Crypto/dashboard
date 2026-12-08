@@ -69,7 +69,7 @@ const RealtimeLiqudityCard: React.FC = () => {
 						color: chartColors.secondary,
 					},
 					{
-						label: 'Rest of current supply',
+						label: 'Circulating supply',
 						value: bigIntToChartNumber(restOfSupply),
 						valueLabel: formatUsdValue(restOfSupply, Token.Mintable, balances, true),
 						tooltip: getTokenAmount(restOfSupply),
@@ -111,18 +111,18 @@ const RealtimeLiqudityCard: React.FC = () => {
 						color: chartColors.secondary,
 					},
 					{
+						label: 'Circulating supply',
+						value: bigIntToChartNumber(otherCirculating),
+						valueLabel: formatUsdValue(otherCirculating, Token.Lockable, balances, true),
+						tooltip: getTokenAmount(otherCirculating),
+						color: chartColors.rest,
+					},
+					{
 						label: 'Powering validators',
 						value: bigIntToChartNumber(globalLockedAmount),
 						valueLabel: formatUsdValue(globalLockedAmount, Token.Lockable, balances, true),
 						tooltip: getTokenAmount(globalLockedAmount),
 						color: chartColors.primary,
-					},
-					{
-						label: 'Other circulating',
-						value: bigIntToChartNumber(otherCirculating),
-						valueLabel: formatUsdValue(otherCirculating, Token.Lockable, balances, true),
-						tooltip: getTokenAmount(otherCirculating),
-						color: chartColors.rest,
 					},
 				]}
 			/>

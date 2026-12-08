@@ -13,6 +13,7 @@ export const getNetworkConfig = (layer: Layer): StaticConfig => {
 				uniswapV3UsdcEthTokenContractAddress: '0xc31e54c7a869b9fcbecc14363cf510d1c41fa443',
 				uniswapMulticallAdress: '0x0769fd68dFb93167989C6f7254cd0D766Fb2841F',
 				wrappedEthAddress: '0x82aF49447D8a07e3bd95BD0d56f35241523fBab1',
+				uniswapV4StateViewAddress: '0x76fd297e2d437cd7f76d50f01afe6160f86e9990',
 			};
 		case Layer.Layer1: // L1 Configuration (Ethereum Mainnet)
 			return {
@@ -41,4 +42,9 @@ interface StaticConfig {
 	 * Address of the Wrapped ETH token (used for USDC pricing).
 	 */
 	wrappedEthAddress: string;
+
+	/**
+	 * Address of the Uniswap V4 StateView contract (read-only V4 pool state). Only set where an ecosystem lists V4 pools.
+	 */
+	uniswapV4StateViewAddress?: string;
 }

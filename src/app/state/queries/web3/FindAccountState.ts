@@ -10,9 +10,9 @@ import { FindAccountStateContext } from '@/app/state/queries/web3/findAccountSta
 import { buildAccountMulticall } from '@/app/state/queries/web3/findAccountState/calls/accountCalls';
 
 import {
-	getLockableMintableV4PoolReserves,
 	getLockableTokenPoolReserves,
 	getMintableTokenPoolReserves,
+	getUniswapV4PoolsReserves,
 } from '@/app/state/queries/web3/findAccountState/decode/reserves';
 import {
 	FluxAddressDetails,
@@ -99,8 +99,6 @@ export const findAccountState: QueryHandler<AppState> = async ({ state }) => {
 
 			lockableMintablePoolLockableBalance,
 			lockableMintablePoolMintableBalance,
-			lockableMintableV4PoolSqrtPriceX96,
-			lockableMintableV4PoolLiquidity,
 
 			//marketAddressLock,
 			currentAddressHodlClickerAddressLock,
@@ -124,12 +122,13 @@ export const findAccountState: QueryHandler<AppState> = async ({ state }) => {
 			lockedLiquidityUniAmount: bigint;
 			lockableMintablePoolLockableBalance?: string;
 			lockableMintablePoolMintableBalance?: string;
-			lockableMintableV4PoolSqrtPriceX96?: string;
-			lockableMintableV4PoolLiquidity?: string;
 			currentAddressHodlClickerAddressLock: HodlClickerAddressLockDetailsViewModel;
 		};
 
 		devLog('FindAccountState batch request success', multicallDecodedResults);
+
+		// V4 pool results use generated keys (one pair per configured pool), so they are read by key
+		const multiCallDecodedResultsRecord = multicallDecodedResults as Record<string, unknown>;
 
 		const fixedUniswapDamTokenReservesV3 = getLockableTokenPoolReserves(
 			uniswapDamTokenReservesV3,
@@ -145,9 +144,9 @@ export const findAccountState: QueryHandler<AppState> = async ({ state }) => {
 			wrappedEthFluxUniswapAddressBalance
 		);
 
-		const lockableMintableV4PoolReserves = getLockableMintableV4PoolReserves(
-			lockableMintableV4PoolSqrtPriceX96 ?? '0',
-			lockableMintableV4PoolLiquidity ?? '0',
+		const uniswapV4PoolsReserves = getUniswapV4PoolsReserves(
+			config.uniswapV4LiquidityPools ?? [],
+			multiCallDecodedResultsRecord,
 			config.lockableTokenContractAddress,
 			config.mintableTokenContractAddress
 		);
@@ -164,10 +163,10 @@ export const findAccountState: QueryHandler<AppState> = async ({ state }) => {
 				uniswapDamTokenReserves: fixedUniswapDamTokenReservesV3,
 				uniswapFluxTokenReserves: fixedUniswapFluxTokenReservesV3,
 				uniswapUsdcEthTokenReserves,
-				// Lockable / Mintable pools (V3 on L1, V4 on L2). Zero when the ecosystem has none.
+				// Lockable / Mintable V3 pool on L1 plus any Uniswap V4 pools. Zero when the ecosystem has none.
 				uniswapDamFluxTokenReserves: {
-					dam: BigInt(lockableMintablePoolLockableBalance ?? 0) + lockableMintableV4PoolReserves.dam,
-					flux: BigInt(lockableMintablePoolMintableBalance ?? 0) + lockableMintableV4PoolReserves.flux,
+					dam: BigInt(lockableMintablePoolLockableBalance ?? 0) + uniswapV4PoolsReserves.dam,
+					flux: BigInt(lockableMintablePoolMintableBalance ?? 0) + uniswapV4PoolsReserves.flux,
 				},
 
 				arbitrumBridgeBalance: arbitrumBridgeBalance,

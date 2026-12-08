@@ -1,4 +1,5 @@
 import { Game } from '@/app/interfaces';
+import { UniswapV4LiquidityPool } from '@/app/configs/uniswapV4Pools';
 
 /**
  * This file defines common enums and interfaces used across the application,
@@ -97,16 +98,10 @@ export interface EcosystemConfig {
 	lockableMintableUniswapV3L1PoolAddress?: string;
 
 	/**
-	 * Uniswap V4 pool ID (bytes32) for the Lockable / Mintable token pair (no ETH side).
-	 * V4 pools have no address of their own, so the pool is read through `uniswapV4StateViewAddress`.
-	 * Its token amounts are added to the available liquidity of both tokens.
+	 * Uniswap V4 pools read through the network's StateView contract. Each pool side that is this
+	 * ecosystem's lockable or mintable token is added to that token's available liquidity.
 	 */
-	lockableMintableUniswapV4PoolId?: string;
-
-	/**
-	 * Uniswap V4 StateView contract (read-only pool state) on this ecosystem's chain.
-	 */
-	uniswapV4StateViewAddress?: string;
+	uniswapV4LiquidityPools?: UniswapV4LiquidityPool[];
 
 	/**
 	 * On Layer 2 (L2), this is the Sushiswap pool address for the Lockable / ETH token pair.
