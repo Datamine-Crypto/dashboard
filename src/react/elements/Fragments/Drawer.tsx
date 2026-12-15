@@ -3,7 +3,6 @@ import {
 	Button,
 	Card,
 	CardActionArea,
-	Chip,
 	Divider,
 	Drawer,
 	Link,
@@ -18,8 +17,6 @@ import React from 'react';
 import Grid from '@mui/material/Grid';
 import clsx from 'clsx';
 import {
-	Diamond as DiamondIcon,
-	Mouse as MouseIcon,
 	Equalizer as EqualizerIcon,
 	ExpandMore,
 	HelpOutlined as HelpIcon,
@@ -28,7 +25,6 @@ import {
 	People as PeopleIcon,
 	PlayArrow as PlayArrowIcon,
 	Whatshot as WhatshotIcon,
-	SportsEsports as SportsEsportsIcon,
 	ExpandLess,
 } from '@mui/icons-material';
 import { tss } from 'tss-react/mui';
@@ -188,35 +184,6 @@ export const MainDrawer: React.FC = () => {
 			return [];
 		}
 		return [
-			{
-				isBasicDivider: true,
-			},
-			{
-				title: 'Liquidity Games',
-				icon: <SportsEsportsIcon />,
-				className: classes.parent,
-				expandedIcon: true,
-			},
-			{
-				title: (
-					<Box sx={{ display: 'flex', justifyContent: 'space-between', width: '100%' }}>
-						HODL Clicker <Chip size="small" label="#GameFi" variant="outlined" />
-					</Box>
-				),
-				icon: <MouseIcon />,
-				href: '#gamefi-hodlclicker',
-				className: classes.nested,
-			},
-			{
-				title: (
-					<Box sx={{ display: 'flex', justifyContent: 'space-between', width: '100%' }}>
-						Datamine Gems <Chip size="small" label="#GameFi" variant="outlined" />
-					</Box>
-				),
-				icon: <DiamondIcon />,
-				href: '#gamefi',
-				className: classes.nested,
-			},
 			{
 				isBasicDivider: true,
 			},

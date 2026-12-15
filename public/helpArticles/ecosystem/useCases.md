@@ -26,7 +26,7 @@ FLUX liquidity pool promotes **Burn Cycles** where FLUX is bought, burned (as a 
 
 Our newest token, LOCK, directly addresses the challenge of liquidity. By contributing to a permanent liquidity pool and featuring a unique burning mechanism that acts as a secondary function of money, redirecting value back into the pool, LOCK ensures long-term stability and depth for the ecosystem. This innovative approach mitigates price swings and supports sustainable growth, making the Datamine Network more robust.
 
-### Enhancing Ecosystem Dynamics with Datamine Market and Gems
+### Enhancing Ecosystem Dynamics with Datamine Market and Automatic Recompounding
 
 - **Datamine Market:** This decentralized "Time-in-market" solution further drives on-chain demand by incentivizing token burning (as a secondary function for yield). Validators can offer rewards for others to burn LOCK to their accounts, creating a dynamic and efficient market that boosts transactional throughput and market efficiency.
-- **Datamine Gems #GameFi:** By gamifying the token burning (as a secondary function for yield) and reward collection process, Datamine Gems increases monetary velocity and engagement. It transforms essential ecosystem activities into an interactive experience, further strengthening the network's decentralized demand generation.
+- **Automatic Recompounding:** LOCK validators can let a smart contract mint their LOCK tokens and burn them to their validator (the secondary function for yield). Minting and burning occur without manual steps. This increases monetary velocity and decentralized demand.

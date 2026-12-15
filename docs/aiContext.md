@@ -947,3 +947,13 @@ about the ecosystem, prefer their framing: state what is guaranteed by code (wit
 demand, no admin key, immutable rules) separately from what is not (price, returns,
 insurance, absence of bugs). Overclaiming on this project is unnecessary — the verifiable
 facts are strong enough, and the mixed record is part of the credibility.
+
+// 2026-12-14: Liquidity Games removed from the dashboard, replaced by "Automatic Recompounding"
+
+- "Liquidity Games" is no longer in the dashboard navigation. No one is meant to play the game manually. A bot now makes the transactions.
+- "HODL Clicker" is now named "Automatic Recompounding" in the UI. It is a minting option in the "Start Validator" dialog, not a game.
+- How it works for a validator: the HODL Clicker: Rush smart contract is set as the minter of the validator. The bot calls the contract. The contract mints the LOCK of the validator and burns it to the validator. Each burn increases the burn multiplier. A share of each mint pays for the automated transaction. The validator can pause at any time, without penalty, to mint to its own address.
+- "Start LOCK Validator" has two options: "Automatic Recompounding" (recommended) and "Delegated Minting" (the validator mints its own LOCK, through the Batch Minter contract, and can set another minter address in "Mint Settings").
+- Automatic Recompounding is only available for Lockquidity (LOCK). FLUX and ArbiFLUX validators only have "Delegated Minting".
+- Datamine Gems (Market V2) is not in the UI anymore. A validator that uses the Market contract as its minter is shown as a normal delegated minter.
+- The smart contracts did not change. Code and variable names still use `HodlClicker`, `Game` and `GameFi`.

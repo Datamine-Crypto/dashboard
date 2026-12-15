@@ -44,8 +44,9 @@ import EthereumPurpleLogo from '@/react/svgs/ethereumPurple.svg';
 import fluxLogo from '@/react/svgs/fluxLogo.svg';
 import lockquidityLogo from '@/react/svgs/lockquidity.svg';
 import damLogo from '@/react/svgs/logo.svg';
-import { DialogType, Game, Token } from '@/app/interfaces';
+import { DialogType, Token } from '@/app/interfaces';
 import { formatMoney } from '@/utils/formatMoney';
+import { isSameAddress } from '@/utils/addressHelpers';
 import {
 	BurnTargetStatus,
 	getBurnTargetRequirement,
@@ -195,17 +196,14 @@ const CallToActionCard: React.FC = () => {
 		batchMinterAddress,
 	} = getConfig(ecosystem);
 
-	const isPaused = currentAddressHodlClickerAddressLock?.isPaused;
+	const isAutomaticRecompoundingPaused = currentAddressHodlClickerAddressLock?.isPaused;
 
 	const { isHelpPageEnabled } = navigation;
 	const ecosystemConfig = getEcosystemConfig(ecosystem);
 	const isArbitrumMainnet = ecosystemConfig.layer === Layer.Layer2;
-	const isPlayingGameDatamineGems =
-		ecosystemConfig.marketAddress && ecosystemConfig.marketAddress.toLowerCase() === addressLock?.minterAddress;
-	const isPlayingGameHoldClicker =
-		ecosystemConfig.gameHodlClickerAddress &&
-		ecosystemConfig.gameHodlClickerAddress.toLowerCase() === addressLock?.minterAddress;
-	const isPlayingGame = addressLock && (isPlayingGameDatamineGems || isPlayingGameHoldClicker);
+	// Automatic Recompounding: the recompounding smart contract is the minter of this validator
+	const isAutomaticRecompounding =
+		!!addressLock && isSameAddress(ecosystemConfig.gameHodlClickerAddress, addressLock.minterAddress);
 	const [datePickerDeps, setDatePickerDeps] = useState<DatePickerDependencies>({
 		LocalizationProvider: null,
 		MobileDatePicker: null,
@@ -365,7 +363,7 @@ const CallToActionCard: React.FC = () => {
 					};
 					const isCurrentAddress = selectedAddress?.toLowerCase() === displayedAddress?.toLowerCase();
 					const getBurnButton = () => {
-						if (isPlayingGame) {
+						if (isAutomaticRecompounding) {
 							return;
 						}
 						const showBurnDialog = () => {
@@ -988,32 +986,38 @@ const CallToActionCard: React.FC = () => {
 						if (!isLocked) {
 							return <>This option will be available once you start your validator in this address.</>;
 						}
-						if (!isDelegatedMinter && !isBatchMinter) {
-							if (isPlayingGame) {
-								if (!isCurrentAddress) {
-									return (
-										<>
-											You must select <strong>{displayedAddress}</strong> to mint from (as that is the address playing
-											the game)
-										</>
-									);
-								}
-							} else {
+						if (isAutomaticRecompounding) {
+							if (!isAutomaticRecompoundingPaused) {
 								return (
 									<>
-										Select the{' '}
-										<Box
-											sx={{
-												fontWeight: 'bold',
-												display: 'inline',
-											}}
-										>
-											Delegated Minter Address
-										</Box>{' '}
-										account in your wallet to mint for this address.
+										Automatic Recompounding is on. Your {mintableTokenShortName} tokens are minted and burned to this
+										validator automatically. To mint to your own address, click <strong>Pause Recompounding</strong>{' '}
+										first.
 									</>
 								);
 							}
+							if (!isCurrentAddress) {
+								return (
+									<>
+										You must select <strong>{displayedAddress}</strong> in your wallet to mint for this address.
+									</>
+								);
+							}
+						} else if (!isDelegatedMinter && !isBatchMinter) {
+							return (
+								<>
+									Select the{' '}
+									<Box
+										sx={{
+											fontWeight: 'bold',
+											display: 'inline',
+										}}
+									>
+										Delegated Minter Address
+									</Box>{' '}
+									account in your wallet to mint for this address.
+								</>
+							);
 						}
 						if (isForecastingModeEnabled) {
 							return <>You must disable forecasting mode to mint.</>;
@@ -1266,18 +1270,7 @@ const CallToActionCard: React.FC = () => {
 						action: <>Mint {mintableTokenShortName}</>,
 						actionIcon: <RedeemIcon />,
 						onClick: () => {
-							if (isPlayingGame && !isPaused) {
-								if (isPlayingGameDatamineGems) {
-									dispatch({
-										type: commonLanguage.commands.Market.ShowGameDialog,
-										payload: { game: Game.DatamineGems },
-									});
-								} else {
-									window.location.href = '#hodlclicker';
-								}
-							} else {
-								dispatch({ type: commonLanguage.commands.Dialog.Show, payload: { dialog: DialogType.Mint } });
-							}
+							dispatch({ type: commonLanguage.commands.Dialog.Show, payload: { dialog: DialogType.Mint } });
 						},
 						learnMoreHref: isHelpPageEnabled ? '#help/dashboard/mintFluxTokens' : undefined,
 					};
@@ -1341,31 +1334,6 @@ const CallToActionCard: React.FC = () => {
 	}
 	const { disabledText } = ctaDetails;
 	const getButton = () => {
-		const lockedInDamAmount = addressLock.amount;
-		const isLocked = lockedInDamAmount !== 0n;
-
-		if (isPlayingGame && isLocked && !isPaused) {
-			return (
-				<Button
-					color="secondary"
-					size="large"
-					variant="outlined"
-					onClick={() => ctaDetails.onClick()}
-					startIcon={
-						<Box
-							style={{ color: appPalette.highlight }}
-							sx={{
-								display: 'flex',
-							}}
-						>
-							{ctaDetails.actionIcon}
-						</Box>
-					}
-				>
-					Go To Game
-				</Button>
-			);
-		}
 		const button = (
 			<Button
 				color="secondary"

@@ -90,6 +90,8 @@ export const AccountBalancesCard: React.FC = React.memo(function AccountBalances
 	// `minterAddress` comes back checksummed from the contract while `displayedAddress` can
 	// originate from a URL or user input, so this must be compared case-insensitively.
 	const isSelfMinter = isSameAddress(addressLock.minterAddress, displayedAddress);
+	// Automatic Recompounding: the recompounding smart contract is the minter of this validator
+	const isAutomaticRecompounding = isSameAddress(minterAddress, gameHodlClickerAddress);
 	/**
 	 * Displays the mint dialog by dispatching a SHOW_DIALOG command.
 	 */
@@ -102,15 +104,24 @@ export const AccountBalancesCard: React.FC = React.memo(function AccountBalances
 		if (addressLock.amount === 0n) {
 			return null;
 		}
+		const getMinterTooltip = () => {
+			if (isAutomaticRecompounding) {
+				return `Automatic Recompounding: this smart contract mints ${mintableTokenShortName} tokens for this validator and burns them to it.`;
+			}
+			if (isSelfMinter) {
+				return `The same address that locked-in ${lockableTokenFullName} tokens will mint it's own ${mintableTokenShortName} tokens`;
+			}
+			return `The address that locked-in ${lockableTokenFullName} tokens delegated this address to mint ${mintableTokenShortName} tokens.`;
+		};
+		const getMinterLabel = () => {
+			if (isAutomaticRecompounding) {
+				return ' (Automatic Recompounding)';
+			}
+			return isSelfMinter ? ' (Self Minter)' : ' (Delegated Minter)';
+		};
 		const getSuffix = () => {
 			return (
-				<LightTooltip
-					title={
-						isSelfMinter
-							? `The same address that locked-in ${lockableTokenFullName} tokens will mint it's own ${mintableTokenShortName} tokens`
-							: `The address that locked-in ${lockableTokenFullName} tokens delegated this address to mint ${mintableTokenShortName} tokens.`
-					}
-				>
+				<LightTooltip title={getMinterTooltip()}>
 					<Typography
 						color="textSecondary"
 						component="span"
@@ -119,7 +130,7 @@ export const AccountBalancesCard: React.FC = React.memo(function AccountBalances
 							display: 'inline',
 						}}
 					>
-						{isSelfMinter ? ' (Self Minter)' : ' (Delegated Minter)'}
+						{getMinterLabel()}
 					</Typography>
 				</LightTooltip>
 			);
@@ -313,12 +324,8 @@ export const AccountBalancesCard: React.FC = React.memo(function AccountBalances
 				}
 				return stopMintButton;
 			};
-			const getGameSettingsButton = () => {
-				// TODO: implement game settings
-				return false;
-			};
-			const getPauseResumeGameButton = () => {
-				if (minterAddress?.toLowerCase() !== gameHodlClickerAddress?.toLowerCase()) {
+			const getPauseResumeRecompoundingButton = () => {
+				if (!isAutomaticRecompounding) {
 					return;
 				}
 				const isPaused = currentAddressHodlClickerAddressLock?.isPaused === true;
@@ -337,13 +344,13 @@ export const AccountBalancesCard: React.FC = React.memo(function AccountBalances
 							)
 						}
 					>
-						{isPaused ? 'Resume' : 'Pause'} Game
+						{isPaused ? 'Resume' : 'Pause'} Recompounding
 					</Button>
 				);
 				if (!isCurrentAddress) {
 					return (
 						<LightTooltip
-							title={`You must select ${displayedAddress} account in your wallet to pause/resume the game for this address. Current account: ${selectedAddress}`}
+							title={`You must select ${displayedAddress} account in your wallet to pause or resume Automatic Recompounding for this address. Current account: ${selectedAddress}`}
 						>
 							<Box
 								sx={{
@@ -364,7 +371,7 @@ export const AccountBalancesCard: React.FC = React.memo(function AccountBalances
 						display: 'inline-block',
 					}}
 				>
-					{getStopMintButton()} {getMintSettingsButton()} {getGameSettingsButton()} {getPauseResumeGameButton()}
+					{getStopMintButton()} {getMintSettingsButton()} {getPauseResumeRecompoundingButton()}
 				</Box>
 			);
 		};

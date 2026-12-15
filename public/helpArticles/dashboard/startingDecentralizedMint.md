@@ -28,7 +28,10 @@ To continue, enter how many DAM tokens you wish to use for your validator. You c
 
 ## Step 3
 
-You can Mint FLUX/ArbiFLUX to your MetaMask address OR you can mint to ANOTHER delegated minting address (e.g. your friend's wallet). Unless you want to Mint to another address, we recommend selecting "I want to mint my own FLUX/ArbiFLUX tokens."
+Select a Minting Address option:
+
+- **Delegated Minting (I want to mint my own tokens):** You mint your FLUX/ArbiFLUX/LOCK tokens manually, when you choose. The minted tokens go to your wallet. Your address is the minter by default. After you start your validator, you can let another address (e.g. your friend's wallet) mint for you in "Mint Settings".
+- **Automatic Recompounding (LOCK only, recommended):** A smart contract mints your LOCK tokens for you and burns them to your validator. Each burn increases your burn multiplier, so your validator generates more LOCK over time. A share of each mint pays for the automated transaction. The smart contract cannot unlock or move your ArbiFLUX tokens. You can pause Automatic Recompounding at any time, without penalty, to mint LOCK to your own address.
 
 Please follow directions in MetaMask window to confirm the mint starting transaction. We recommend selecting GAS FEE to FAST to ensure your transactions process quickly. You can select Fast after pressing "EDIT" under Gas Fee.
 

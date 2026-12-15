@@ -36,7 +36,6 @@ export enum SearchTag {
 	DAM = 'DAM',
 	FLUX = 'FLUX',
 	ArbiFLUX = 'ArbiFLUX',
-	GameFi = 'GameFi',
 	Security = 'Security',
 	Troubleshooting = 'Troubleshooting',
 	Wallet = 'Wallet',
@@ -216,14 +215,7 @@ const helpArticles: HelpArticle[] = [
 		title: '🛒 Datamine Market: Decentralized "Time-in-Market" Solution',
 		category: SearchCategory.AdvancedOperations,
 		userType: UserTypeFilter.ExistingUser,
-		tags: [SearchTag.Market, SearchTag.GameFi],
-	},
-	{
-		id: 'advanced/datamine_gems_gamefi',
-		title: '🎮 Datamine Gems #GameFi: The Ultimate Real-Time Game',
-		category: SearchCategory.AdvancedOperations,
-		userType: UserTypeFilter.ExistingUser,
-		tags: [SearchTag.GameFi],
+		tags: [SearchTag.Market],
 	},
 	{
 		id: 'advanced/delegatedMinting',

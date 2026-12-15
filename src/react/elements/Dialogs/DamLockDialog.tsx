@@ -7,15 +7,12 @@ import {
 	DialogTitle,
 	Divider,
 	FormControl,
-	FormControlLabel,
 	FormLabel,
-	Radio,
 	RadioGroup,
 	TextField,
 	Typography,
 } from '@mui/material';
 import React from 'react';
-import { Diamond, Mouse as MouseIcon } from '@mui/icons-material';
 import { getEcosystemConfig } from '@/app/configs/config';
 
 import { formatBigInt } from '@/utils/mathHelpers';
@@ -24,14 +21,85 @@ import { useAppStore } from '@/react/utils/appStore';
 import { commonLanguage } from '@/app/state/commonLanguage';
 import { useShallow } from 'zustand/react/shallow';
 import { dispatch as appDispatch } from '@/react/utils/appStore';
-import { appPalette } from '@/theme/appTheme';
+import MintingAddressOption, { MintingAddressOptionFeature } from '@/react/elements/Dialogs/MintingAddressOption';
 
 enum MintingAddressType {
-	SelfMinter = 'SelfMinter',
-	DelegatedMinter = 'DelegatedMinter',
-	GameHodlClicker = 'GameHodlClicker',
-	GameDatamineGems = 'GameDatamineGems',
+	/** The Automatic Recompounding smart contract mints and burns for the validator. */
+	AutomaticRecompounding = 'AutomaticRecompounding',
+	/** The validator owner mints. The owner can later delegate another address. */
+	DelegatedMinting = 'DelegatedMinting',
 }
+
+interface MintingAddressOptionDetails {
+	type: MintingAddressType;
+	title: string;
+	titleNote: string;
+	isTitleNoteHighlighted: boolean;
+	features: MintingAddressOptionFeature[];
+}
+
+interface MintingAddressOptionsParams {
+	lockableTokenShortName: string;
+	mintableTokenShortName: string;
+	isAutomaticRecompoundingAvailable: boolean;
+	isMintSettingsAvailable: boolean;
+}
+
+/**
+ * Builds the list of minting address options for the current ecosystem.
+ * Automatic Recompounding is only listed for ecosystems that have the recompounding smart contract.
+ * The first option in the list is the default selection.
+ */
+const getMintingAddressOptions = ({
+	lockableTokenShortName,
+	mintableTokenShortName,
+	isAutomaticRecompoundingAvailable,
+	isMintSettingsAvailable,
+}: MintingAddressOptionsParams): MintingAddressOptionDetails[] => {
+	const automaticRecompoundingOption: MintingAddressOptionDetails = {
+		type: MintingAddressType.AutomaticRecompounding,
+		title: 'Automatic Recompounding',
+		titleNote: '(Recommended)',
+		isTitleNoteHighlighted: true,
+		features: [
+			{ emoji: '🤖', text: `A smart contract mints your ${mintableTokenShortName} tokens for you. No manual minting.` },
+			{ emoji: '🔥', text: `Minted ${mintableTokenShortName} tokens are burned to your validator.` },
+			{
+				emoji: '📈',
+				text: `Each burn increases your burn multiplier, so you generate more ${mintableTokenShortName}.`,
+			},
+			{ emoji: '💸', text: `A share of each mint pays for the automated transaction.` },
+			{ emoji: '🔒', text: `The smart contract cannot unlock or move your ${lockableTokenShortName} tokens.` },
+			{
+				emoji: '⏸️',
+				text: `Pause at any time, without penalty, to mint ${mintableTokenShortName} to your own address.`,
+			},
+		],
+	};
+	const delegatedMinterFeature: MintingAddressOptionFeature = isMintSettingsAvailable
+		? {
+				emoji: '🤝',
+				text: `Your address is the minter by default. You can let another address mint for you in "Mint Settings".`,
+			}
+		: { emoji: '🤝', text: `Your address is the minter.` };
+	const delegatedMintingOption: MintingAddressOptionDetails = {
+		type: MintingAddressType.DelegatedMinting,
+		title: 'Delegated Minting',
+		titleNote: `(I want to mint my own ${mintableTokenShortName} tokens)`,
+		isTitleNoteHighlighted: false,
+		features: [
+			{ emoji: '👆', text: `You mint your ${mintableTokenShortName} tokens manually, when you choose.` },
+			{ emoji: '👛', text: `Minted tokens go to your wallet.` },
+			{ emoji: '⚖️', text: `You decide if you hold, sell or burn them.` },
+			{ emoji: '🚫', text: `Nothing is burned to your validator automatically.` },
+			delegatedMinterFeature,
+		],
+	};
+	if (isAutomaticRecompoundingAvailable) {
+		return [automaticRecompoundingOption, delegatedMintingOption];
+	}
+	return [delegatedMintingOption];
+};
 
 const DamLockDialog: React.FC = () => {
 	const { balances, selectedAddress, error, ecosystem } = useAppStore(
@@ -45,59 +113,46 @@ const DamLockDialog: React.FC = () => {
 
 	const total = formatBigInt(balances?.damToken ?? null);
 
-	const { lockableTokenShortName, mintableTokenShortName, marketAddress, gameHodlClickerAddress, batchMinterAddress } =
+	const { lockableTokenShortName, mintableTokenShortName, gameHodlClickerAddress, batchMinterAddress } =
 		getEcosystemConfig(ecosystem);
 
-	const getDefaultMinterType = () => {
-		if (gameHodlClickerAddress) {
-			return MintingAddressType.GameHodlClicker;
-		}
-		if (marketAddress) {
-			return MintingAddressType.GameDatamineGems;
-		}
-		return MintingAddressType.SelfMinter;
-	};
+	// Memoized so each option gets a stable feature list (MintingAddressOption is a React.memo component)
+	const mintingAddressOptions = React.useMemo(
+		() =>
+			getMintingAddressOptions({
+				lockableTokenShortName,
+				mintableTokenShortName,
+				isAutomaticRecompoundingAvailable: !!gameHodlClickerAddress,
+				isMintSettingsAvailable: !!batchMinterAddress,
+			}),
+		[lockableTokenShortName, mintableTokenShortName, gameHodlClickerAddress, batchMinterAddress]
+	);
 
 	const [amount, setAmount] = React.useState(total);
-	const [minterAddress, setMinterAddress] = React.useState(selectedAddress || '');
-	const [minterType, setMinterType] = React.useState(getDefaultMinterType());
-
-	// Update minterAddress when selectedAddress changes
-	React.useEffect(() => {
-		if (selectedAddress) {
-			setMinterAddress(selectedAddress);
-		}
-	}, [selectedAddress]);
+	const [minterType, setMinterType] = React.useState(mintingAddressOptions[0].type);
 
 	if (!balances || !selectedAddress) {
 		return null;
 	}
 
+	/**
+	 * Finds the address that is allowed to mint for this validator.
+	 * Automatic Recompounding uses the recompounding smart contract.
+	 * Delegated Minting uses the batch minter (it supports Smart Accounts) or the selected address.
+	 */
+	const getMinterAddress = () => {
+		if (minterType === MintingAddressType.AutomaticRecompounding && gameHodlClickerAddress) {
+			return gameHodlClickerAddress;
+		}
+		return batchMinterAddress ?? selectedAddress;
+	};
 	const onSubmit = async (e: React.FormEvent) => {
 		e.preventDefault();
-		const getMinterAddress = () => {
-			switch (minterType) {
-				case MintingAddressType.GameHodlClicker:
-					return gameHodlClickerAddress;
-				case MintingAddressType.GameDatamineGems:
-					return marketAddress;
-				case MintingAddressType.SelfMinter: {
-					if (batchMinterAddress) {
-						// Use batch minting for self-minter (This new contract allows for Smart Accounts minting)
-						return batchMinterAddress;
-					}
-					break;
-				}
-			}
-			// Self-minter default
-			return minterAddress;
-		};
-		const computedMinterAddress = getMinterAddress();
 		appDispatch({
 			type: commonLanguage.commands.Flux.LockInDamTokens,
 			payload: {
 				amount,
-				minterAddress: computedMinterAddress,
+				minterAddress: getMinterAddress(),
 			},
 		});
 	};
@@ -108,168 +163,17 @@ const DamLockDialog: React.FC = () => {
 		}
 		appDispatch({ type: commonLanguage.commands.Dialog.Close });
 	};
-	const getDelegatedMinterBox = () => {
-		if (minterType !== MintingAddressType.DelegatedMinter) {
-			return;
-		}
-		return (
-			<Box
-				sx={{
-					my: 1,
-				}}
-			>
-				<TextField
-					autoFocus
-					id="name"
-					label={`Ethereum Address (Who can mint your ${mintableTokenShortName} tokens?)`}
-					type="text"
-					variant="outlined"
-					value={minterAddress}
-					onChange={(e) => setMinterAddress(e.target.value)}
-					helperText={error}
-					fullWidth
-				/>
-			</Box>
-		);
-	};
-	const getMarketOption = () => {
-		if (!marketAddress) {
-			return null;
-		}
-		const getRecommendedText = () => {
-			if (gameHodlClickerAddress) {
-				return null;
-			}
-			return (
-				<>
-					<Typography
-						component="div"
-						color="secondary"
-						variant="body2"
-						sx={{
-							display: 'inline',
-						}}
-					>
-						(Recommended)
-					</Typography>
-				</>
-			);
-		};
-		return (
-			<FormControlLabel
-				value={MintingAddressType.GameDatamineGems}
-				control={<Radio color="secondary" />}
-				label={
-					<Box
-						sx={{
-							display: 'flex',
-							alignItems: 'center',
-						}}
-					>
-						<Diamond style={{ color: appPalette.highlight }} />
-						<Box
-							sx={{
-								ml: 0.5,
-							}}
-						>
-							Datamine Gems (V2): Legacy Recompounding {getRecommendedText()}
-						</Box>
-					</Box>
-				}
+	const getMintingAddressOptionElements = () => {
+		return mintingAddressOptions.map((mintingAddressOption) => (
+			<MintingAddressOption
+				key={mintingAddressOption.type}
+				value={mintingAddressOption.type}
+				title={mintingAddressOption.title}
+				titleNote={mintingAddressOption.titleNote}
+				isTitleNoteHighlighted={mintingAddressOption.isTitleNoteHighlighted}
+				features={mintingAddressOption.features}
 			/>
-		);
-	};
-	const getGameHodlClickerOption = () => {
-		if (!gameHodlClickerAddress) {
-			return null;
-		}
-		return (
-			<FormControlLabel
-				value={MintingAddressType.GameHodlClicker}
-				control={<Radio color="secondary" />}
-				label={
-					<Box
-						sx={{
-							display: 'flex',
-							alignItems: 'center',
-						}}
-					>
-						<MouseIcon style={{ color: appPalette.highlight }} />
-						<Box
-							sx={{
-								ml: 0.5,
-							}}
-						>
-							HODL Clicker (V3): Automatic Recompounding{' '}
-							<Typography
-								component="div"
-								color="secondary"
-								variant="body2"
-								sx={{
-									display: 'inline',
-								}}
-							>
-								(Recommended)
-							</Typography>
-						</Box>
-					</Box>
-				}
-			/>
-		);
-	};
-	const getSelfMinterOption = () => {
-		return (
-			<>
-				<FormControlLabel
-					value={MintingAddressType.SelfMinter}
-					control={<Radio color="secondary" />}
-					label={
-						<>
-							I want to mint my own {mintableTokenShortName} tokens{' '}
-							<Typography
-								component="div"
-								color="textSecondary"
-								variant="body2"
-								sx={{
-									display: 'inline',
-								}}
-							>
-								(Or delegate other address)
-							</Typography>
-						</>
-					}
-				/>
-			</>
-		);
-	};
-	const getDelegatedMinterOption = () => {
-		//@todo re-enable this for batch minting when new batch mint dialog is done
-		if (batchMinterAddress) {
-			return null;
-		}
-		return (
-			<>
-				<FormControlLabel
-					value="delegated"
-					control={<Radio color="secondary" />}
-					label={
-						<>
-							Another address mints {mintableTokenShortName} on my behalf{' '}
-							<Typography
-								component="div"
-								color="textSecondary"
-								variant="body2"
-								sx={{
-									display: 'inline',
-								}}
-							>
-								(Delegated Minter)
-							</Typography>
-						</>
-					}
-				/>
-			</>
-		);
+		));
 	};
 	return (
 		<Dialog open={true} onClose={onClose} aria-labelledby="form-dialog-title">
@@ -345,19 +249,15 @@ const DamLockDialog: React.FC = () => {
 						<FormControl component="fieldset">
 							<FormLabel component="legend">Minting Address</FormLabel>
 							<RadioGroup
-								aria-label="gender"
-								name="gender1"
+								aria-label="Minting Address"
+								name="mintingAddressType"
 								value={minterType}
 								onChange={(event) => setMinterType(event.target.value as MintingAddressType)}
 							>
-								{getGameHodlClickerOption()}
-								{getMarketOption()}
-								{getSelfMinterOption()}
-								{getDelegatedMinterOption()}
+								{getMintingAddressOptionElements()}
 							</RadioGroup>
 						</FormControl>
 					</Box>
-					{getDelegatedMinterBox()}
 					<Box
 						sx={{
 							mt: 2,

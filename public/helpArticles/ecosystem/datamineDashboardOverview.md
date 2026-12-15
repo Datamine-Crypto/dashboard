@@ -36,9 +36,9 @@ Visit this section to verify the current FLUX supply and determine what percenta
 
 ![Dashboard](../../helpArticles/assets/images/pngs/dashboard/dashboard5.png)
 
-## New Features: Datamine Market & Datamine Gems
+## New Features: Datamine Market & Automatic Recompounding
 
 The Datamine Dashboard is continuously evolving to provide cutting-edge features:
 
 - **Datamine Market:** Explore the decentralized "Time-in-market" solution, where validators can incentivize others to burn LOCK tokens to their accounts (utilizing their secondary function for yield), creating a dynamic and efficient market for token burning and rewards.
-- **Datamine Gems #GameFi:** Engage with the real-time game that transforms token burning (as a secondary function for yield) into an interactive experience. Collect "gems" representing unminted balances, utilize atomic batch burning, and optimize your reward collection with the new V2 Public Market smart contract and the "Collect all gems" feature.
+- **Automatic Recompounding:** Select this option when you start a LOCK validator. A smart contract mints your LOCK tokens and burns them to your validator (the secondary function for yield). Each burn increases your burn multiplier. You can pause at any time to mint LOCK to your own address.

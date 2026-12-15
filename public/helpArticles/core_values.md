@@ -19,11 +19,11 @@ Uniswap and Balancer act as M0 money pools in our DeFi ecosystem. FLUX is consta
 
 ![Realtime Multi-Smart Contract Analytics](../helpArticles/assets/images/svgs/analytics.svg#_className=rightIcon)
 
-## Realtime Multi-Smart Contract Analytics & GameFi Integration
+## Realtime Multi-Smart Contract Analytics & Automatic Recompounding
 
 Datamine Network is an emerging DeFi dApp leader thanks to our robust, feature-rich decentralized user dashboard that allows anyone to interact with our audited smart contracts. Get realtime on-chain market sentiment and see your balances in USD with our deep Uniswap integration. Realtime market cap, balances and instant worldwide Datamine (DAM) / FLUX / ArbiFLUX / LOCK token analytics at your fingertips.
 
-Our new **Datamine Market** and **Datamine Gems #GameFi** features further enhance this by providing real-time, interactive ways to engage with the ecosystem, driving transactional throughput and creating decentralized demand through gamified burning (as a secondary function for yield) and reward collection.
+**Automatic Recompounding** is built into Lockquidity (LOCK) minting. When you start a LOCK validator with this option, a smart contract mints your LOCK tokens and burns them to your validator. You do not have to mint manually. Each burn uses the secondary function of the token (burning for yield) and increases transaction throughput.
 
 ![Secure By Design & Professionally Audited](../helpArticles/assets/images/svgs/lock.svg#_className=rightIcon)
 

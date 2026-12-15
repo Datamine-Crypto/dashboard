@@ -109,10 +109,11 @@ This map outlines the key concepts, components, and principles of the Datamine N
   - **🛒 Datamine Market (Decentralized "Time-in-market" solution)**
     - 💡 Concept: Decentralizes "Time-in-market", creates decentralized demand
     - 🔄 Mechanism: Validators offer rewards for burning LOCK to their account (single ETH transaction)
-  - **💎 Datamine Gems #GameFi**
-    - 🎮 Concept: Real-time game to collect "gems" (public market addresses with unminted balances)
-    - 🔄 Mechanism: Burning tokens, V2 Public Market smart contract, atomic batch burning, optimized reward distribution, "Collect all gems" button
-    - 🎯 Goal: Increase monetary velocity and transactional throughput
+  - **🔁 Automatic Recompounding (LOCK only)**
+    - 💡 Concept: A minting option in the "Start Validator" dialog. It replaces the "Liquidity Games" (HODL Clicker, Datamine Gems)
+    - 🔄 Mechanism: The validator sets the HODL Clicker: Rush contract (`gameHodlClickerAddress`) as its minter. A bot calls the contract, which mints LOCK and burns it to the validator
+    - ⏸️ Pause/Resume: The validator can pause at any time to mint to its own address
+    - 🎯 Goal: Increase monetary velocity and transactional throughput without manual steps
 
 - **🔗 Ecosystems & Layers**
   - **⛓️ Multi-chain Support:** Ethereum Mainnet (L1), Arbitrum (L2)
@@ -171,9 +172,9 @@ This map outlines the key concepts, components, and principles of the Datamine N
 
 A revolutionary approach to decentralize "Time-in-market" and create true decentralized demand. Validators can offer a percentage reward for others to burn LOCK to their account, effectively decentralizing demand and increasing market efficiency. This process is seamlessly executed in a single Ethereum transaction.
 
-### Datamine Gems #GameFi
+### Automatic Recompounding
 
-A real-time game where users collect "gems" (public market addresses with unminted balances) by burning tokens. It features a new V2 Public Market smart contract for even greater throughput, atomic batch burning from multiple addresses, and optimized reward distribution. A "Collect all gems" button allows for single-transaction collection from multiple addresses, aiming to increase monetary velocity and transactional throughput.
+A minting option for Lockquidity (LOCK) validators. A smart contract mints the LOCK tokens of the validator and burns them to the validator. Each burn increases the burn multiplier of the validator. The validator can pause at any time to mint to its own address. This option replaces the "Liquidity Games" (HODL Clicker and Datamine Gems).
 
 ### LOCK (Lockquidity) Token
 

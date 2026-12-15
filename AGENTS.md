@@ -176,7 +176,7 @@ Extra information help you understand the Datamine ecosystem better:
 #### 12. New Features & GameFi (from 2025-05-27 onwards)
 
 - **Datamine Market (Decentralized "Time-in-market" solution):** A revolutionary way to decentralize "Time-in-market" and create true decentralized demand. Validators can offer a percentage reward for others to burn LOCK to their account, effectively decentralizing demand and increasing market efficiency. This happens seamlessly in a single Ethereum transaction.
-- **Datamine Gems #GameFi:** A real-time game where users collect "gems" (public market addresses with unminted balances) by burning tokens. It features a new V2 Public Market smart contract for even greater throughput, atomic batch burning from multiple addresses, and optimized reward distribution. A "Collect all gems" button allows for single-transaction collection from multiple addresses. This aims to increase monetary velocity and transactional throughput.
+- **Automatic Recompounding (from 2026-12-14):** Replaces the "Liquidity Games" (HODL Clicker and Datamine Gems) in the UI. It is a minting option in the "Start Validator" dialog (`DamLockDialog.tsx`), only for ecosystems with `gameHodlClickerAddress` (Lockquidity). The HODL Clicker: Rush contract becomes the minter of the validator. A bot calls the contract, which mints LOCK and burns it to the validator. Code names still use `HodlClicker` and `GameFi`. Datamine Gems (Market V2, `marketAddress`) is no longer shown: a validator that uses it is displayed as a normal delegated minter.
 
 #### 13. Lockquidity (LOCK) Token
 
@@ -361,10 +361,11 @@ This map outlines the key concepts, components, and principles of the Datamine N
   - **🛒 Datamine Market (Decentralized "Time-in-market" solution)**
     - 💡 Concept: Decentralizes "Time-in-market", creates decentralized demand
     - 🔄 Mechanism: Validators offer rewards for burning LOCK to their account (single ETH transaction)
-  - **💎 Datamine Gems #GameFi**
-    - 🎮 Concept: Real-time game to collect "gems" (public market addresses with unminted balances)
-    - 🔄 Mechanism: Burning tokens, V2 Public Market smart contract, atomic batch burning, optimized reward distribution, "Collect all gems" button
-    - 🎯 Goal: Increase monetary velocity and transactional throughput
+  - **🔁 Automatic Recompounding (LOCK only)**
+    - 💡 Concept: A minting option in the "Start Validator" dialog. It replaces the "Liquidity Games" (HODL Clicker, Datamine Gems)
+    - 🔄 Mechanism: The validator sets the HODL Clicker: Rush contract (`gameHodlClickerAddress`) as its minter. A bot calls the contract, which mints LOCK and burns it to the validator
+    - ⏸️ Pause/Resume: The validator can pause at any time to mint to its own address
+    - 🎯 Goal: Increase monetary velocity and transactional throughput without manual steps
 
 - **🔗 Ecosystems & Layers**
   - **⛓️ Multi-chain Support:** Ethereum Mainnet (L1), Arbitrum (L2)

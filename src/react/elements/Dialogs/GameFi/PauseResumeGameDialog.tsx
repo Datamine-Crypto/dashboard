@@ -44,7 +44,7 @@ const GamePauseResumeDialog: React.FC = () => {
 			{error ? <Web3ErrorDialog open={true} error={error} onClose={onCloseError} /> : null}
 			<form onSubmit={onSubmit}>
 				<DialogTitle id="alert-dialog-title">
-					{isPaused ? 'Resume GameFi Participation?' : 'Pause GameFi Participation?'}
+					{isPaused ? 'Resume Automatic Recompounding?' : 'Pause Automatic Recompounding?'}
 				</DialogTitle>
 				<DialogContent>
 					<Box
@@ -60,8 +60,8 @@ const GamePauseResumeDialog: React.FC = () => {
 						}}
 					>
 						<Typography component="div" gutterBottom={true}>
-							You can pause/resume your game at any time <strong>without any penalties</strong>. Use this feature to
-							mint {mintableTokenShortName} tokens to any Ethereum address.
+							You can pause or resume Automatic Recompounding at any time <strong>without any penalties</strong>. Use
+							this feature to mint {mintableTokenShortName} tokens to any Ethereum address.
 						</Typography>
 						<Box
 							sx={{
@@ -69,8 +69,8 @@ const GamePauseResumeDialog: React.FC = () => {
 							}}
 						>
 							<Typography component="div" gutterBottom={true}>
-								You will not lose any time bonus for pause/resume toggling. You will most likely use this feature when
-								you need a bit of extra liquidity (selling minted tokens) and resuming the game back.
+								You do not lose any time bonus when you pause or resume. Use pause when you need extra liquidity (to
+								sell minted tokens), then resume Automatic Recompounding.
 							</Typography>
 						</Box>
 						<Typography component="div" style={{ color: theme.classes.palette.highlight }}>
@@ -81,8 +81,8 @@ const GamePauseResumeDialog: React.FC = () => {
 									display: 'inline',
 								}}
 							>
-								Your address will not show up in GameFi leaderboard while paused and only you can mint tokens while
-								paused.
+								While paused, your {mintableTokenShortName} tokens are not minted or burned automatically. Only you can
+								mint tokens while paused.
 							</Box>
 						</Typography>
 					</Box>

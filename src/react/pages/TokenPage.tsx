@@ -873,10 +873,10 @@ const TokenPage: React.FC = () => {
 								and FLUX (L2), ArbiFLUX and Lockquidity on Arbitrum by Hacken.
 							</Typography>
 							<Typography sx={{ color: appPalette.textMuted, mb: 3, fontSize: '0.9rem' }}>
-								<strong>What is not audited:</strong> our GameFi contracts &mdash; HODL Clicker: Rush, Datamine Market
-								and Batch Minter &mdash; have not yet been independently reviewed. They operate as delegated minters and
-								cannot access or unlock validator principal, a restriction enforced by the audited token contracts
-								themselves.
+								<strong>What is not audited:</strong> our minting contracts &mdash; Automatic Recompounding (HODL
+								Clicker: Rush), Datamine Market and Batch Minter &mdash; have not yet been independently reviewed. They
+								operate as delegated minters and cannot access or unlock validator principal, a restriction enforced by
+								the audited token contracts themselves.
 							</Typography>
 							<Button
 								component="a"
