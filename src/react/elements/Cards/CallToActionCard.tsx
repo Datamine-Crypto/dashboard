@@ -8,7 +8,6 @@ import {
 	FormControlLabel,
 	Grid,
 	LinearProgress,
-	Link,
 	Slider,
 	Switch,
 	Table,
@@ -37,16 +36,13 @@ import {
 	InsertInvitation,
 } from '@mui/icons-material';
 import dayjs, { Dayjs } from 'dayjs';
-import { Ecosystem, Layer } from '@/app/configs/config.common';
-import arbiFluxLogo from '@/react/svgs/arbiFluxLogo.svg';
-import ArbitrumLogo from '@/react/svgs/arbitrum.svg';
-import EthereumPurpleLogo from '@/react/svgs/ethereumPurple.svg';
-import fluxLogo from '@/react/svgs/fluxLogo.svg';
-import lockquidityLogo from '@/react/svgs/lockquidity.svg';
-import damLogo from '@/react/svgs/logo.svg';
+import { Layer } from '@/app/configs/config.common';
 import { DialogType, Token } from '@/app/interfaces';
 import { formatMoney } from '@/utils/formatMoney';
 import { isSameAddress } from '@/utils/addressHelpers';
+import LiveBalanceTicker from '@/react/liveDashboard/components/LiveBalanceTicker';
+import LiveDashboardContent from '@/react/liveDashboard/components/LiveDashboardContent';
+import RecompoundingStatus from '@/react/liveDashboard/components/RecompoundingStatus';
 import {
 	BurnTargetStatus,
 	getBurnTargetRequirement,
@@ -64,7 +60,6 @@ import {
 import LightTooltip from '@/react/elements/LightTooltip';
 import { tss } from 'tss-react/mui';
 import { getEcosystemConfig as getConfig, getEcosystemConfig } from '@/app/configs/config';
-import { getNetworkDropdown } from '@/react/elements/Fragments/EcosystemDropdown';
 import { useShallow } from 'zustand/react/shallow';
 import { dispatch as appDispatch } from '@/react/utils/appStore';
 import { LocalizationProviderProps } from '@mui/x-date-pickers/LocalizationProvider';
@@ -72,7 +67,7 @@ import { MobileDatePickerProps } from '@mui/x-date-pickers/MobileDatePicker';
 import { AdapterDayjs as AdapterDayjsType } from '@mui/x-date-pickers/AdapterDayjs';
 import { appPalette, colors } from '@/theme/appTheme';
 
-const useStyles = tss.create(({ theme }) => ({
+const useStyles = tss.create(() => ({
 	progressBarLeft: {
 		height: '15px',
 		borderTopLeftRadius: '5px',
@@ -117,24 +112,6 @@ const useStyles = tss.create(({ theme }) => ({
 		'& .MuiTableCell-root': {
 			padding: 11,
 			borderBottomColor: `${colors.NAVY_750}`,
-		},
-	},
-	topLeftPrices: {
-		color: appPalette.textPrimary,
-	},
-	topLeftPricesContainer: {
-		[theme.breakpoints.down('sm')]: {
-			flexDirection: 'column',
-		},
-	},
-	topRightContainer: {
-		[theme.breakpoints.down('sm')]: {
-			flexDirection: 'column',
-		},
-	},
-	topContainer: {
-		[theme.breakpoints.down('xs')]: {
-			flexDirection: 'column',
 		},
 	},
 }));
@@ -183,7 +160,6 @@ const CallToActionCard: React.FC = () => {
 	const dispatch = appDispatch;
 
 	const {
-		navigation,
 		isArbitrumOnlyToken,
 		lockableTokenShortName,
 		mintableTokenShortName,
@@ -191,14 +167,12 @@ const CallToActionCard: React.FC = () => {
 		maxBurnMultiplier,
 		minBurnMultiplier,
 		mintableTokenMintPerBlockDivisor,
-		mintableTokenPriceDecimals,
 
 		batchMinterAddress,
 	} = getConfig(ecosystem);
 
 	const isAutomaticRecompoundingPaused = currentAddressHodlClickerAddressLock?.isPaused;
 
-	const { isHelpPageEnabled } = navigation;
 	const ecosystemConfig = getEcosystemConfig(ecosystem);
 	const isArbitrumMainnet = ecosystemConfig.layer === Layer.Layer2;
 	// Automatic Recompounding: the recompounding smart contract is the minter of this validator
@@ -987,15 +961,6 @@ const CallToActionCard: React.FC = () => {
 							return <>This option will be available once you start your validator in this address.</>;
 						}
 						if (isAutomaticRecompounding) {
-							if (!isAutomaticRecompoundingPaused) {
-								return (
-									<>
-										Automatic Recompounding is on. Your {mintableTokenShortName} tokens are minted and burned to this
-										validator automatically. To mint to your own address, click <strong>Pause Recompounding</strong>{' '}
-										first.
-									</>
-								);
-							}
 							if (!isCurrentAddress) {
 								return (
 									<>
@@ -1134,7 +1099,19 @@ const CallToActionCard: React.FC = () => {
 					return {
 						disabledText: getDisabledText(),
 						title: liquidityDashboardTitle,
-						bottomRightItem: (
+						// In forecasting mode this is the forecasted mint amount. Without forecasting mode
+						// it is the balance that grows in real time, the only place that shows it.
+						bottomRightItem: !isForecastingModeEnabled ? (
+							<Grid>
+								<Box
+									sx={{
+										mb: 2,
+									}}
+								>
+									<LiveBalanceTicker />
+								</Box>
+							</Grid>
+						) : (
 							<Grid>
 								<Box
 									sx={{
@@ -1161,7 +1138,9 @@ const CallToActionCard: React.FC = () => {
 								</Box>
 							</Grid>
 						),
-						body: (
+						// The body is the live (real time) view of the validator. The table is the
+						// forecasting calculator, so it replaces the live view in forecasting mode.
+						body: isForecastingModeEnabled ? (
 							<>
 								<Box>
 									<TableContainer className={classes.tableContainer}>
@@ -1266,13 +1245,14 @@ const CallToActionCard: React.FC = () => {
 									</TableContainer>
 								</Box>
 							</>
+						) : (
+							<LiveDashboardContent />
 						),
 						action: <>Mint {mintableTokenShortName}</>,
 						actionIcon: <RedeemIcon />,
 						onClick: () => {
 							dispatch({ type: commonLanguage.commands.Dialog.Show, payload: { dialog: DialogType.Mint } });
 						},
-						learnMoreHref: isHelpPageEnabled ? '#help/dashboard/mintFluxTokens' : undefined,
 					};
 				}
 			}
@@ -1297,7 +1277,6 @@ const CallToActionCard: React.FC = () => {
 				onClick: () => {
 					dispatch({ type: commonLanguage.commands.Dialog.Show, payload: { dialog: DialogType.LockIn } });
 				},
-				learnMoreHref: isHelpPageEnabled ? '#help/dashboard/startingDecentralizedMint' : undefined,
 			};
 		}
 		const getMintingText = () => {
@@ -1325,7 +1304,6 @@ const CallToActionCard: React.FC = () => {
 			onClick: () => {
 				dispatch({ type: commonLanguage.commands.Flux.AuthorizeOperator });
 			},
-			learnMoreHref: isHelpPageEnabled ? '#help/onboarding/connectingMetamask' : undefined,
 		};
 	};
 	const ctaDetails = getCtaDetails();
@@ -1333,7 +1311,47 @@ const CallToActionCard: React.FC = () => {
 		return null;
 	}
 	const { disabledText } = ctaDetails;
+	const isCurrentAddress = isSameAddress(selectedAddress, displayedAddress);
+	const isRecompoundingNow =
+		isAutomaticRecompounding &&
+		addressLock.amount !== 0n &&
+		!isAutomaticRecompoundingPaused &&
+		!forecastSettings.enabled;
+	const showPauseResumeRecompoundingDialog = () => {
+		dispatch({ type: commonLanguage.commands.Dialog.Show, payload: { dialog: DialogType.PauseResumeGame } });
+	};
+	const getResumeRecompoundingButton = () => {
+		if (!isAutomaticRecompounding || !isAutomaticRecompoundingPaused || !isCurrentAddress) {
+			return null;
+		}
+		return (
+			<Box sx={{ display: 'inline-block', ml: 2 }}>
+				<Button
+					size="large"
+					onClick={showPauseResumeRecompoundingDialog}
+					startIcon={<LockIcon style={{ color: appPalette.highlight }} />}
+				>
+					Resume Recompounding
+				</Button>
+			</Box>
+		);
+	};
 	const getButton = () => {
+		// While Automatic Recompounding is on there is nothing to mint manually.
+		// Show that it works, with a Pause button, in place of the Mint button.
+		if (isRecompoundingNow) {
+			return (
+				<RecompoundingStatus
+					mintableTokenShortName={mintableTokenShortName}
+					pauseDisabledText={
+						isCurrentAddress
+							? undefined
+							: `You must select ${displayedAddress} in your wallet to pause Automatic Recompounding for this address.`
+					}
+					onPause={showPauseResumeRecompoundingDialog}
+				/>
+			);
+		}
 		const button = (
 			<Button
 				color="secondary"
@@ -1370,204 +1388,8 @@ const CallToActionCard: React.FC = () => {
 		}
 		return button;
 	};
-	const getBridgeButton = () => {
-		if (isArbitrumOnlyToken) {
-			return null;
-		}
-		if (ecosystem === Ecosystem.Lockquidity) {
-			return;
-		}
-		const startIcon = !isArbitrumMainnet ? ArbitrumLogo : EthereumPurpleLogo;
-		// The link to Arbitrum bridge must be based on "L1" mintable token address
-		const { mintableTokenContractAddress } = ecosystemConfig;
-		return (
-			<Box
-				sx={{
-					mr: 1,
-				}}
-			>
-				<LightTooltip title="Click to open Arbitrum L2 Bridge">
-					<Button
-						size="small"
-						variant="outlined"
-						color="secondary"
-						href={`https://bridge.arbitrum.io?l2ChainId=42161&token=${mintableTokenContractAddress}`}
-						rel="noopener noreferrer"
-						target="_blank"
-						startIcon={<img src={startIcon} width="24" height="24" />}
-					>
-						Bridge To {isArbitrumMainnet ? 'L1' : 'L2'}
-					</Button>
-				</LightTooltip>
-			</Box>
-		);
-	};
-	const getRealtimePrices = () => {
-		const getIcon = (type: Token) => {
-			const getIconPath = () => {
-				switch (ecosystem) {
-					case Ecosystem.ArbiFlux:
-						return type === Token.Lockable ? fluxLogo : arbiFluxLogo;
-					case Ecosystem.Flux:
-						return type === Token.Lockable ? damLogo : fluxLogo;
-					case Ecosystem.Lockquidity:
-						return type === Token.Lockable ? arbiFluxLogo : lockquidityLogo;
-				}
-			};
-			switch (type) {
-				case Token.ETH:
-					return <img src={EthereumPurpleLogo} width={24} height={24} style={{ verticalAlign: 'middle' }} />;
-				default:
-					return <img src={getIconPath()} width={24} height={24} style={{ verticalAlign: 'middle' }} />;
-			}
-		};
-		const getFluxPrice = () => {
-			const shortFluxPrice = `${getPriceToggle({ value: 1n * 10n ** 18n, inputToken: Token.Mintable, outputToken: Token.USDC, balances, round: mintableTokenPriceDecimals })}`;
-			const actualFluxPrice = `$${shortFluxPrice}`;
-			return (
-				<>
-					<Box
-						className={classes.topLeftPrices}
-						sx={{
-							display: 'inline',
-						}}
-					>
-						{getIcon(Token.Mintable)}{' '}
-						<Typography
-							component="div"
-							variant="body2"
-							color="textSecondary"
-							sx={{
-								display: 'inline',
-							}}
-						>
-							{mintableTokenShortName}:
-						</Typography>{' '}
-						{actualFluxPrice}
-					</Box>
-				</>
-			);
-		};
-		const getDamPrice = () => {
-			const shortDamPrice = `${getPriceToggle({ value: 1n * 10n ** 18n, inputToken: Token.Lockable, outputToken: Token.USDC, balances, round: 4 })}`;
-			const actualDamPrice = `$${shortDamPrice}`;
-			return (
-				<>
-					<Box
-						className={classes.topLeftPrices}
-						sx={{
-							display: 'inline',
-						}}
-					>
-						{getIcon(Token.Lockable)}{' '}
-						<Typography
-							component="div"
-							variant="body2"
-							color="textSecondary"
-							sx={{
-								display: 'inline',
-							}}
-						>
-							{lockableTokenShortName}:
-						</Typography>{' '}
-						{actualDamPrice}
-					</Box>
-				</>
-			);
-		};
-		const getEthPrice = () => {
-			const shortFluxPrice = `${getPriceToggle({ value: 1n * 10n ** 18n, inputToken: Token.ETH, outputToken: Token.USDC, balances, round: 2 })}`;
-			const actualFluxPrice = `$${shortFluxPrice}`;
-			return (
-				<>
-					<Box
-						className={classes.topLeftPrices}
-						sx={{
-							display: 'inline',
-						}}
-					>
-						{getIcon(Token.ETH)}{' '}
-						<Typography
-							component="div"
-							variant="body2"
-							color="textSecondary"
-							sx={{
-								display: 'inline',
-							}}
-						>
-							ETH:
-						</Typography>{' '}
-						{actualFluxPrice}
-					</Box>
-				</>
-			);
-		};
-		return (
-			<>
-				<Grid
-					container
-					sx={{ justifyContent: 'space-between', alignItems: 'center' }}
-					spacing={3}
-					className={classes.topLeftPricesContainer}
-				>
-					<Grid>{getFluxPrice()}</Grid>
-					<Grid>{getDamPrice()}</Grid>
-					<Grid>{getEthPrice()}</Grid>
-				</Grid>
-			</>
-		);
-	};
-	const getLearnMoreButton = () => {
-		if (!isHelpPageEnabled) {
-			return null;
-		}
-		return (
-			<Box
-				sx={{
-					ml: 2,
-					display: 'inline-block',
-				}}
-			>
-				<Link href={ctaDetails.learnMoreHref} rel="noopener noreferrer" target="_blank">
-					<Button size="large">Learn More</Button>
-				</Link>
-			</Box>
-		);
-	};
 	return (
 		<>
-			<Box
-				sx={{
-					mb: 1.5,
-				}}
-			>
-				<Grid
-					container
-					sx={{ justifyContent: 'space-between', alignItems: 'center' }}
-					className={classes.topContainer}
-					spacing={3}
-				>
-					<Grid>{getRealtimePrices()}</Grid>
-					<Grid>
-						<Grid
-							container
-							sx={{ justifyContent: 'flex-end', alignItems: 'center' }}
-							className={classes.topRightContainer}
-							spacing={2}
-						>
-							<Grid>{getBridgeButton()}</Grid>
-							<Grid>
-								{getNetworkDropdown({
-									ecosystem,
-									connectionMethod,
-									dispatch,
-									width: 260,
-								})}
-							</Grid>
-						</Grid>
-					</Grid>
-				</Grid>
-			</Box>
 			<Card elevation={5}>
 				<CardContent>
 					<Typography variant="h5" component="h2">
@@ -1598,13 +1420,18 @@ const CallToActionCard: React.FC = () => {
 					>
 						<Grid container sx={{ justifyContent: 'space-between', alignItems: 'flex-end' }}>
 							<Grid>
+								{/* The buttons go to a new line on a small screen */}
 								<Box
 									sx={{
 										mb: 2,
+										display: 'flex',
+										flexWrap: 'wrap',
+										alignItems: 'center',
+										rowGap: 1,
 									}}
 								>
 									{getButton()}
-									{getLearnMoreButton()}
+									{getResumeRecompoundingButton()}
 								</Box>
 							</Grid>
 							{ctaDetails.bottomRightItem}

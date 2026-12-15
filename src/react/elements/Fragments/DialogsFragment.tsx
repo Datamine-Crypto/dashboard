@@ -3,6 +3,7 @@ import { DialogType } from '@/app/interfaces';
 import { useAppStore, dispatch as appDispatch } from '@/react/utils/appStore';
 import { commonLanguage } from '@/app/state/commonLanguage';
 import BurnDialog from '@/react/elements/Dialogs/BurnDialog';
+import BurnInfoDialog from '@/react/elements/Dialogs/BurnInfoDialog';
 import DamLockDialog from '@/react/elements/Dialogs/DamLockDialog';
 import MarketDepositWithdrawDialog from '@/react/elements/Dialogs/GameFi/MarketDepositWithdrawDialog';
 import MessageDialog from '@/react/elements/Dialogs/MessageDialog';
@@ -38,6 +39,8 @@ const DialogsFragment: React.FC = () => {
 				return <DamLockDialog />;
 			case DialogType.Burn:
 				return <BurnDialog />;
+			case DialogType.BurnInfo:
+				return <BurnInfoDialog />;
 			case DialogType.Unlock:
 				return <UnlockDialog />;
 			case DialogType.MintSettings:

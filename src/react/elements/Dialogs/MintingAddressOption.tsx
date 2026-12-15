@@ -1,13 +1,9 @@
 import { Box, FormControlLabel, Radio, Typography } from '@mui/material';
 import React from 'react';
+import FeatureList, { FeatureListItem } from '@/react/elements/Fragments/FeatureList';
 
 /** One line of the feature list of a minting address option. */
-export interface MintingAddressOptionFeature {
-	/** Emoji shown in front of the text. */
-	emoji: string;
-	/** Short statement of one feature. */
-	text: string;
-}
+export type MintingAddressOptionFeature = FeatureListItem;
 
 interface MintingAddressOptionProps {
 	/** Radio value, one of the minting address types of the Start Validator dialog. */
@@ -48,18 +44,6 @@ const MintingAddressOption: React.FC<MintingAddressOptionProps> = React.memo(fun
 			</Typography>
 		);
 	};
-	const getFeatureElements = () => {
-		return features.map((feature) => (
-			<Box key={feature.text} component="li" sx={{ display: 'flex', alignItems: 'flex-start', gap: 1, mt: 0.5 }}>
-				<Box component="span" aria-hidden="true">
-					{feature.emoji}
-				</Box>
-				<Typography component="span" color="textSecondary" variant="body2">
-					{feature.text}
-				</Typography>
-			</Box>
-		));
-	};
 	return (
 		<FormControlLabel
 			value={value}
@@ -70,9 +54,7 @@ const MintingAddressOption: React.FC<MintingAddressOptionProps> = React.memo(fun
 					<Typography component="div" sx={{ fontWeight: 'fontWeightBold' }}>
 						{title} {getTitleNote()}
 					</Typography>
-					<Box component="ul" sx={{ listStyle: 'none', p: 0, m: 0, mt: 0.5 }}>
-						{getFeatureElements()}
-					</Box>
+					<FeatureList features={features} />
 				</Box>
 			}
 		/>

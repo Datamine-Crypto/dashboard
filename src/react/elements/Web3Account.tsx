@@ -13,12 +13,14 @@ import { getEcosystemConfig } from '@/app/configs/config';
 
 // Account balances card component
 import { AccountBalancesCard } from '@/react/elements/Cards/AccountBalancesCard';
-// Locked liquidity card component
-import LockedLiquidityCard from '@/react/elements/Cards/LockedLiquidityCard';
 // Minting statistics card component
 import MintStatsCard from '@/react/elements/Cards/MintStatsCard';
 // Real-time liquidity card component
 import RealtimeLiqudityCard from '@/react/elements/Cards/RealtimeLiqudityCard';
+// Price row with the ecosystem dropdown. It stays above all cards
+import DashboardPriceBar from '@/react/elements/Fragments/DashboardPriceBar';
+// Records a snapshot of the dashboard each block. The live content of the Liquidity Dashboard card uses it
+import { useLiveDashboardRecorder } from '@/react/liveDashboard/hooks/useLiveDashboardRecorder';
 import { useShallow } from 'zustand/react/shallow';
 
 /**
@@ -52,6 +54,7 @@ const useStyles = tss.create(({ theme }) => ({
 
 const Web3Account: React.FC = () => {
 	const { classes } = useStyles();
+	useLiveDashboardRecorder();
 	const { ecosystem } = useAppStore(
 		useShallow((state) => ({
 			ecosystem: state.ecosystem,
@@ -83,7 +86,15 @@ const Web3Account: React.FC = () => {
 		<>
 			<Box
 				sx={{
-					my: 3,
+					mt: 3,
+					mb: 1.5,
+				}}
+			>
+				<DashboardPriceBar />
+			</Box>
+			<Box
+				sx={{
+					mb: 3,
 				}}
 			>
 				<CallToActionCard />
@@ -103,13 +114,6 @@ const Web3Account: React.FC = () => {
 					}}
 				>
 					<AccountBalancesCard />
-				</Box>
-				<Box
-					sx={{
-						my: 3,
-					}}
-				>
-					<LockedLiquidityCard />
 				</Box>
 			</Box>
 		</>

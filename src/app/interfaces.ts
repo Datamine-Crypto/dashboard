@@ -121,6 +121,8 @@ export enum DialogType {
 	Mint = 'MINT',
 	/** Dialog for burning FLUX/ArbiFLUX tokens to increase burn multiplier. */
 	Burn = 'BURN',
+	/** Dialog that explains how the burn works and how to get tokens to burn. Shown when a burn is not possible now. */
+	BurnInfo = 'BURN_INFO',
 	/** Dialog for unlocking (withdrawing) locked DAM tokens from a validator. */
 	Unlock = 'UNLOCK',
 	/** Dialog displayed when the user has insufficient ETH for a transaction. */

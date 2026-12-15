@@ -433,6 +433,20 @@ This map outlines the key concepts, components, and principles of the Datamine N
 - The `devLog` utility in `src/utils/devLog.ts` provides a conditional logging mechanism.
 - Logs are only displayed when the `devLog=1` query parameter is present in the URL, which is useful for debugging without affecting the production build.
 
+### Live Dashboard (real time layer)
+
+- Feature folder: `src/react/liveDashboard/`. It adds the live content of the Liquidity Dashboard card (`LiveDashboardContent`, the body of `CallToActionCard.tsx` for a running validator) and `RecompoundingStatus`, which replaces the Mint button in `CallToActionCard.tsx` while Automatic Recompounding is on.
+- All timing, thresholds and limits are in `liveDashboard.config.ts` (block time 12 seconds, event thresholds, milestone rules). Colors are `liveDashboardColors` in `src/theme/appTheme.ts`. Keyframes are in `liveDashboard.animations.ts`.
+- `useLiveDashboardRecorder` (started in `Web3Account.tsx`) subscribes to the app store. Each new block it builds a `LiveSnapshot` (plain numbers) and sends it to `liveDashboardStore.ts` (zustand with `persist`, localStorage key `liveDashboard`).
+- The store compares the new snapshot with the last one (`helpers/eventDetection.ts`) and adds events to the activity feed: price changes, pool buys and sells, liquidity changes, mints, recompounds, burns, multiplier changes and level ups. Because the last snapshot is persisted, the first snapshot of a visit shows what changed "while you were away".
+- Numbers that grow between blocks (`LiveBalanceTicker`, at the bottom right of the card next to the Mint button, and the time multiplier countdown) write to the DOM through `useLiveRedraw`. They do not use React state, so they do not render React many times each second.
+- Between blocks the unminted balance is an estimate (one block each 12 seconds, at most `maxProjectedBlocks` ahead). Each new block sets it to the real value from the smart contract.
+- The live content and its activity feed show amounts in USD only (`formatUsdAuto` in `helpers/formatting.ts`). They do not show token amounts.
+- The order in `Web3Account.tsx` is: `DashboardPriceBar` (prices, ecosystem dropdown), `CallToActionCard` (the Liquidity Dashboard card), then the other cards. The value table of `CallToActionCard` is the forecasting calculator. It replaces the live content in forecasting mode. Without it, the burn control is `BurnMultiplierButton`, the "Increase Burn Multiplier" button below the burn multiplier bar. It opens the Burn dialog, or `BurnInfoDialog` (how the burn works, with an Explore Liquidity Pools button) when a burn is not possible. `BurnInfoDialog` contains `BurnIncomeChart`: yearly income against the burn multiplier, with a drag control that shows the burn cost (`helpers/burnIncome.ts`). The line is teal up to the current multiplier (income now) and green above it (income that a burn can add).
+- Validator levels come from `helpers/milestones.ts`: Day 1, Week 1, full time bonus, then each month and each year of validator age.
+- `ValidatorCharacter` (left of the level in `ValidatorJourney`) is a pixel art miner that hits a rock with a pickaxe. The sprites are rows of characters in `helpers/characterSprites.ts`, drawn by `PixelArtSprite`. The validator age gives the outfit (`getCharacterProgress` in `helpers/character.ts`: cap, helmet, lamp, cape, crown, glow). The burn multiplier gives the pickaxe (`getPickaxeProgress`: wood, stone, copper, iron, gold, diamond, and the legendary pickaxe at the maximum). Colors are `validatorCharacterColors` in `src/theme/appTheme.ts`. Pixel size and pickaxe limits are in `liveDashboardConfig.character`.
+- The growing balance shows decimals down to the last digit that changes at least one time in 3 seconds (`getMovingDecimals`, `ticker.lastDigitMaxChangeSeconds`).
+
 ### Question-Driven Context Expansion
 
 - **Q: What is the purpose of the `sideEffectReducer.ts` file and how does it relate to the existing state management pattern?**

@@ -6,7 +6,7 @@ import { dispatch, useAppStore } from '@/react/utils/appStore';
 // Balances and common language constants from the Web3 reducer
 import { commonLanguage } from '@/app/state/commonLanguage';
 // Material-UI icons for external links, stop, and whatshot
-import { OpenInNew, Stop, Whatshot, Settings, Pause, PlayArrow } from '@mui/icons-material';
+import { OpenInNew, Stop, Whatshot, Settings } from '@mui/icons-material';
 // Interfaces for dialog types, Flux address details, lock, token details, and token enum
 import { DialogType, Token } from '@/app/interfaces';
 // Helper functions for decimal conversion, burn ratio calculation, and price toggling
@@ -43,27 +43,18 @@ const useStyles = tss.create(() => ({
  * It fetches data from the AppStore and renders various sub-components to show token balances, locked amounts, and actions like burning or unlocking tokens.
  */
 export const AccountBalancesCard: React.FC = React.memo(function AccountBalancesCard() {
-	const {
-		addressLock,
-		selectedAddress,
-		address,
-		addressDetails,
-		balances,
-		addressTokenDetails,
-		ecosystem,
-		currentAddressHodlClickerAddressLock,
-	} = useAppStore(
-		useShallow((state) => ({
-			addressLock: state.addressLock,
-			selectedAddress: state.selectedAddress,
-			address: state.address,
-			addressDetails: state.addressDetails,
-			balances: state.balances,
-			addressTokenDetails: state.addressTokenDetails,
-			ecosystem: state.ecosystem,
-			currentAddressHodlClickerAddressLock: state.currentAddressHodlClickerAddressLock,
-		}))
-	);
+	const { addressLock, selectedAddress, address, addressDetails, balances, addressTokenDetails, ecosystem } =
+		useAppStore(
+			useShallow((state) => ({
+				addressLock: state.addressLock,
+				selectedAddress: state.selectedAddress,
+				address: state.address,
+				addressDetails: state.addressDetails,
+				balances: state.balances,
+				addressTokenDetails: state.addressTokenDetails,
+				ecosystem: state.ecosystem,
+			}))
+		);
 	const { classes } = useStyles();
 
 	// Render nothing if essential data is not yet available
@@ -157,14 +148,17 @@ export const AccountBalancesCard: React.FC = React.memo(function AccountBalances
 	 */
 	const getFluxBalance = () => {
 		const getBurnButton = () => {
+			// The Burn button shows only when the address has tokens to burn
+			if (addressDetails.fluxBalance === 0n) {
+				return null;
+			}
 			const showBurnDialog = () => {
 				dispatch({ type: commonLanguage.commands.Dialog.Show, payload: { dialog: DialogType.Burn } });
 			};
 			const getButton = () => {
-				const isDisabled = !isCurrentAddress || addressDetails.fluxBalance === 0n;
 				const button = (
 					<Button
-						disabled={isDisabled}
+						disabled={!isCurrentAddress}
 						size="small"
 						variant="outlined"
 						color="secondary"
@@ -174,19 +168,6 @@ export const AccountBalancesCard: React.FC = React.memo(function AccountBalances
 						Burn {mintableTokenShortName}
 					</Button>
 				);
-				if (addressDetails.fluxBalance === 0n) {
-					return (
-						<LightTooltip title={`This address must have ${mintableTokenShortName} tokens to burn.`}>
-							<Box
-								sx={{
-									display: 'inline-block',
-								}}
-							>
-								{button}
-							</Box>
-						</LightTooltip>
-					);
-				}
 				if (!isCurrentAddress) {
 					return (
 						<LightTooltip
@@ -215,6 +196,8 @@ export const AccountBalancesCard: React.FC = React.memo(function AccountBalances
 				</Box>
 			);
 		};
+		// No button: pass an empty list, so the list item does not keep space for it
+		const burnButton = getBurnButton();
 		const getFluxAmount = () => {
 			return (
 				<>
@@ -231,7 +214,7 @@ export const AccountBalancesCard: React.FC = React.memo(function AccountBalances
 				title={`${mintableTokenShortName} Balance:`}
 				main={getFluxAmountUSD()}
 				mainTooltip={getFluxAmount()}
-				buttons={[getBurnButton()]}
+				buttons={burnButton ? [burnButton] : []}
 			/>
 		);
 	};
@@ -268,9 +251,6 @@ export const AccountBalancesCard: React.FC = React.memo(function AccountBalances
 			};
 			const showMintSettingsDialog = () => {
 				dispatch({ type: commonLanguage.commands.Dialog.Show, payload: { dialog: DialogType.MintSettings } });
-			};
-			const showPauseResumeGameDialog = () => {
-				dispatch({ type: commonLanguage.commands.Dialog.Show, payload: { dialog: DialogType.PauseResumeGame } });
 			};
 			if (addressLock.amount === 0n) {
 				return;
@@ -324,46 +304,6 @@ export const AccountBalancesCard: React.FC = React.memo(function AccountBalances
 				}
 				return stopMintButton;
 			};
-			const getPauseResumeRecompoundingButton = () => {
-				if (!isAutomaticRecompounding) {
-					return;
-				}
-				const isPaused = currentAddressHodlClickerAddressLock?.isPaused === true;
-
-				const stopMintButton = (
-					<Button
-						disabled={!isCurrentAddress}
-						size="small"
-						variant="outlined"
-						onClick={() => showPauseResumeGameDialog()}
-						startIcon={
-							isPaused ? (
-								<PlayArrow style={{ color: appPalette.highlight }} />
-							) : (
-								<Pause style={{ color: appPalette.highlight }} />
-							)
-						}
-					>
-						{isPaused ? 'Resume' : 'Pause'} Recompounding
-					</Button>
-				);
-				if (!isCurrentAddress) {
-					return (
-						<LightTooltip
-							title={`You must select ${displayedAddress} account in your wallet to pause or resume Automatic Recompounding for this address. Current account: ${selectedAddress}`}
-						>
-							<Box
-								sx={{
-									display: 'inline-block',
-								}}
-							>
-								{stopMintButton}
-							</Box>
-						</LightTooltip>
-					);
-				}
-				return stopMintButton;
-			};
 			return (
 				<Box
 					sx={{
@@ -371,7 +311,7 @@ export const AccountBalancesCard: React.FC = React.memo(function AccountBalances
 						display: 'inline-block',
 					}}
 				>
-					{getStopMintButton()} {getMintSettingsButton()} {getPauseResumeRecompoundingButton()}
+					{getStopMintButton()} {getMintSettingsButton()}
 				</Box>
 			);
 		};
