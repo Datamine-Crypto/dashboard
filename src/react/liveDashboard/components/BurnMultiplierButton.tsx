@@ -17,8 +17,8 @@ import { BurnAvailability, getBurnAvailability } from '@/utils/burnHelpers';
  * When a burn is possible it opens the Burn dialog. When it is not (no tokens, or another account
  * is shown) it opens a dialog that explains the burn and how to get tokens.
  *
- * At the maximum burn multiplier a burn adds no income. The button then has the text
- * "Burn Multiplier Details" and opens the explanation dialog with the income chart.
+ * At the maximum burn multiplier a burn adds no income. The button keeps its text and opens the
+ * explanation dialog with the income chart.
  *
  * A validator with Automatic Recompounding does not show it: the smart contract does the burns.
  */
@@ -59,7 +59,7 @@ const BurnMultiplierButton: React.FC = () => {
 			onClick={showBurnDialog}
 			startIcon={<Whatshot style={{ color: appPalette.warning }} />}
 		>
-			{isMaxReached ? 'Burn Multiplier Details' : 'Increase Burn Multiplier'}
+			Increase Burn Multiplier
 		</Button>
 	);
 };

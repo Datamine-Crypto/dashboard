@@ -60,24 +60,9 @@ export const getJourneyProgress = (validatorAgeBlocks: number): JourneyProgress 
 	const lastReachedMilestone = reachedCount > 0 ? allMilestones[reachedCount - 1] : null;
 	const nextMilestone = reachedCount < allMilestones.length ? allMilestones[reachedCount] : null;
 
-	const segmentStartBlocks = lastReachedMilestone ? lastReachedMilestone.blocks : 0;
-	const segmentLengthBlocks = nextMilestone ? nextMilestone.blocks - segmentStartBlocks : 0;
-	const progressToNext =
-		nextMilestone && segmentLengthBlocks > 0 ? (ageBlocks - segmentStartBlocks) / segmentLengthBlocks : 1;
-
-	const firstVisibleIndex = Math.max(0, reachedCount - milestoneConfig.visibleReachedCount);
-	const lastVisibleIndex = Math.min(allMilestones.length, reachedCount + milestoneConfig.visibleUpcomingCount);
-	const visibleMilestones = allMilestones.slice(firstVisibleIndex, lastVisibleIndex).map((milestone) => ({
-		milestone,
-		isReached: milestone.blocks <= ageBlocks,
-	}));
-
 	return {
 		level: reachedCount + 1,
 		currentLabel: lastReachedMilestone ? lastReachedMilestone.label : START_LABEL,
 		nextMilestone,
-		progressToNext: Math.min(1, Math.max(0, progressToNext)),
-		blocksToNext: nextMilestone ? nextMilestone.blocks - ageBlocks : 0,
-		visibleMilestones,
 	};
 };

@@ -112,28 +112,6 @@ export const colors = {
 	MAGENTA: '#E040FB',
 	PINK: '#F472B6',
 	PINK_DARK: '#831843',
-
-	// --- Validator character (the miner of the live dashboard) -------------
-	/** Skin tone of the character. */
-	PEACH: '#F2C6A0',
-	/** Shaded skin. */
-	PEACH_DARK: '#D9A47C',
-	/** Light wood: the first pickaxe, tool handles and boots. */
-	BROWN: '#A9713C',
-	/** Dark wood, hair and belt. */
-	BROWN_DARK: '#5C3A1E',
-	/** Shaded shirt of the character. */
-	BLUE_800: '#1E40AF',
-	/** Shaded red, the brim of the cap. */
-	RED_600: '#DC2626',
-	/** Highlight on the orange helmet. */
-	ORANGE_LIGHT: '#FFC766',
-	/** Shaded gold. */
-	GOLD_DARK: '#C99A00',
-	COPPER: '#D9824B',
-	COPPER_DARK: '#9C5527',
-	/** Highlight of the diamond pickaxe. */
-	CYAN_LIGHT: '#B5FAFA',
 } as const;
 
 /** Semi-transparent values that cannot be expressed as a plain hex constant. */
@@ -230,62 +208,6 @@ export const chartColors = {
 } as const;
 
 /**
- * Colors of the validator character (the pixel art miner next to the validator level).
- * The pickaxe keys match `PickaxeMaterial` of the live dashboard.
- */
-export const validatorCharacterColors = {
-	outline: colors.GRAY_900,
-	skin: colors.PEACH,
-	skinShadow: colors.PEACH_DARK,
-	hair: colors.BROWN_DARK,
-	eyes: colors.GRAY_900,
-	mouth: colors.RED_900,
-	shirt: colors.BLUE_600,
-	shirtShadow: colors.BLUE_800,
-	trousers: colors.GRAY_500,
-	trousersShadow: colors.GRAY_600,
-	belt: colors.BROWN_DARK,
-	buckle: colors.GOLD,
-	boots: colors.BROWN,
-	bootsShadow: colors.BROWN_DARK,
-	cap: colors.RED,
-	capShadow: colors.RED_600,
-	helmet: colors.ORANGE,
-	helmetHighlight: colors.ORANGE_LIGHT,
-	helmetShadow: colors.ORANGE_600,
-	lamp: colors.WHITE,
-	lampGlow: colors.GOLD,
-	crown: colors.GOLD,
-	crownShadow: colors.GOLD_DARK,
-	crownGem: colors.MAGENTA,
-	cape: colors.PURPLE,
-	capeShadow: colors.PURPLE_DARK,
-	/** The rock that the miner hits, and the ore in it. */
-	rock: colors.GRAY_400,
-	rockShadow: colors.GRAY_600,
-	ore: colors.CYAN,
-	/** The sparks of a pickaxe hit. */
-	spark: colors.GOLD,
-	/** The shine and the sparkles of the best pickaxes. */
-	shine: colors.WHITE,
-	shadow: colors.BLACK,
-	handle: colors.BROWN,
-	handleShadow: colors.BROWN_DARK,
-	/** Head of the pickaxe, by material: lit side, shaded side and the gem of the best pickaxe. */
-	pickaxe: {
-		wood: { light: colors.BROWN, dark: colors.BROWN_DARK, gem: colors.BROWN_DARK },
-		stone: { light: colors.GRAY_400, dark: colors.GRAY_600, gem: colors.GRAY_600 },
-		copper: { light: colors.COPPER, dark: colors.COPPER_DARK, gem: colors.COPPER_DARK },
-		iron: { light: colors.GRAY_100, dark: colors.GRAY_400, gem: colors.GRAY_400 },
-		gold: { light: colors.GOLD, dark: colors.GOLD_DARK, gem: colors.GOLD_DARK },
-		diamond: { light: colors.CYAN_LIGHT, dark: colors.CYAN_DARK, gem: colors.CYAN },
-		legendary: { light: colors.MAGENTA, dark: colors.PURPLE, gem: colors.CYAN },
-	},
-	aura: colors.CYAN,
-	auraStrong: colors.GOLD,
-} as const;
-
-/**
  * Styles of the notice that replaces the dashboard inside a frame of another page
  * (`src/security/FramedPageNotice.tsx`). The notice has no theme provider, so it uses plain
  * style objects.
@@ -303,7 +225,7 @@ export const framedPageNoticeStyles = {
 
 /**
  * Colors of the live (real time) layer of the Liquidity Dashboard: block progress, growing
- * balances, validator journey and the activity feed.
+ * balances, multipliers and the activity feed.
  */
 export const liveDashboardColors = {
 	/** The "live" status dot and anything that confirms the dashboard is running in real time. */

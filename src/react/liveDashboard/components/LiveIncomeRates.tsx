@@ -13,7 +13,7 @@ interface IncomeRate {
 }
 
 /**
- * The income of the validator in USD for a year and for a day, at the rate of the current block
+ * The income of the validator in USD for a month and for a year, at the rate of the current block
  * (the current multipliers and price). With Automatic Recompounding on, it also shows the value
  * that was burned to the validator until now.
  */
@@ -33,8 +33,8 @@ const LiveIncomeRates: React.FC = () => {
 
 	const usdPerBlock = mintPerBlockAmount * mintableTokenPriceUsd;
 	const incomeRates: IncomeRate[] = [
+		{ label: 'Monthly income', usdAmount: usdPerBlock * blockConfig.blocksPerMonth },
 		{ label: 'Yearly income', usdAmount: usdPerBlock * blockConfig.blocksPerYear },
-		{ label: 'Daily income', usdAmount: usdPerBlock * blockConfig.blocksPerDay },
 	];
 
 	const getIncomeRate = ({ label, usdAmount }: IncomeRate) => {

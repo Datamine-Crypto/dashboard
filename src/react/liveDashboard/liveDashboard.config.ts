@@ -18,6 +18,8 @@ const BLOCKS_PER_DAY = (HOURS_PER_DAY * MINUTES_PER_HOUR * SECONDS_PER_MINUTE) /
 const DAYS_PER_WEEK = 7;
 const DAYS_PER_YEAR = 365;
 const MONTHS_PER_YEAR = 12;
+/** An average month: one twelfth of a year. */
+const BLOCKS_PER_MONTH = (BLOCKS_PER_DAY * DAYS_PER_YEAR) / MONTHS_PER_YEAR;
 
 export const liveDashboardConfig = {
 	time: {
@@ -30,7 +32,7 @@ export const liveDashboardConfig = {
 	block: {
 		/** Time between two blocks. All real time estimates use this value. */
 		timeMs: BLOCK_TIME_SECONDS * MILLISECONDS_PER_SECOND,
-		blocksPerDay: BLOCKS_PER_DAY,
+		blocksPerMonth: BLOCKS_PER_MONTH,
 		blocksPerYear: BLOCKS_PER_DAY * DAYS_PER_YEAR,
 		/**
 		 * How many blocks the growing balance can run ahead of the last block the dashboard received.
@@ -91,46 +93,13 @@ export const liveDashboardConfig = {
 	milestones: {
 		blocksPerDay: BLOCKS_PER_DAY,
 		blocksPerWeek: BLOCKS_PER_DAY * DAYS_PER_WEEK,
-		blocksPerMonth: (BLOCKS_PER_DAY * DAYS_PER_YEAR) / MONTHS_PER_YEAR,
+		blocksPerMonth: BLOCKS_PER_MONTH,
 		monthsPerYear: MONTHS_PER_YEAR,
 		/** Milestones are generated up to this validator age. */
 		maxYears: 30,
-		/** Milestones shown on the journey track before and after the current position. */
-		visibleReachedCount: 2,
-		visibleUpcomingCount: 4,
-	},
-
-	character: {
-		/** Size on screen of one pixel of the pixel art character, on small and on larger screens. */
-		pixelSizeXsPx: 2,
-		pixelSizeSmPx: 3,
-		/** Validator age (months) at which the character gets its later outfit upgrades. */
-		capeTierMonths: 1,
-		crownTierMonths: 6,
-		auraTierMonths: 12,
-		strongAuraTierMonths: 24,
-		/**
-		 * The burn multiplier gives the pickaxe. Each value is the share of the maximum burn
-		 * multiplier at which the validator gets that pickaxe (0.5 of a 10x maximum is 5x).
-		 */
-		pickaxeMinShareOfMaxBurnMultiplier: {
-			wood: 0,
-			stone: 0.15,
-			copper: 0.3,
-			iron: 0.5,
-			gold: 0.7,
-			diamond: 0.9,
-			legendary: 1,
-		},
 	},
 
 	animation: {
-		/** One swing of the pickaxe of the validator character: lift, then hit. */
-		pickaxeSwingDurationMs: 1000,
-		/** One on and off cycle of a sparkle on the best pickaxes. */
-		sparkleDurationMs: 1200,
-		/** One cycle of the glow around a high level character. */
-		auraPulseDurationMs: 2600,
 		/** One cycle of the "live" status dot. */
 		pulseDurationMs: 2000,
 		/** One turn of the recompounding icon. */

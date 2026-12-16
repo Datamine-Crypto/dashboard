@@ -42,6 +42,7 @@ import { formatMoney } from '@/utils/formatMoney';
 import { isSameAddress } from '@/utils/addressHelpers';
 import LiveBalanceTicker from '@/react/liveDashboard/components/LiveBalanceTicker';
 import LiveDashboardContent from '@/react/liveDashboard/components/LiveDashboardContent';
+import LiveEventFeed from '@/react/liveDashboard/components/LiveEventFeed';
 import RecompoundingStatus from '@/react/liveDashboard/components/RecompoundingStatus';
 import {
 	BurnTargetStatus,
@@ -1248,6 +1249,8 @@ const CallToActionCard: React.FC = () => {
 						) : (
 							<LiveDashboardContent />
 						),
+						// The activity feed is below the Mint button. Forecasting mode does not show it.
+						footer: isForecastingModeEnabled ? undefined : <LiveEventFeed />,
 						action: <>Mint {mintableTokenShortName}</>,
 						actionIcon: <RedeemIcon />,
 						onClick: () => {
@@ -1438,6 +1441,7 @@ const CallToActionCard: React.FC = () => {
 						</Grid>
 					</Box>
 				</CardActions>
+				{ctaDetails.footer}
 			</Card>
 		</>
 	);
