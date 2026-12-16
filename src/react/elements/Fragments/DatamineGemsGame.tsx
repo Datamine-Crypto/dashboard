@@ -216,8 +216,6 @@ const GemItem = React.memo(function GemItem({
 				shouldShowProgressBar = true;
 				targetTierName = firstTierDefinition.name;
 				targetValue = firstTierConfiguredValue;
-			} else {
-				shouldShowProgressBar = false;
 			}
 
 			return {

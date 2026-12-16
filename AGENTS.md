@@ -59,14 +59,14 @@ This project is a web-based dashboard for the Datamine Network, built with React
 
 ## Core Technologies
 
-_Verified against `package.json` on 2026-07-31. Always prefer `package.json` over this list._
+_Verified against `package.json` on 2026-12-15. Always prefer `package.json` over this list._
 
-- **Framework:** React v19.2.x
-- **UI Library:** Material-UI (MUI) v9.1.x
-- **Blockchain Interaction:** Viem v2.53.x (Web3.js is NOT used and is not a dependency)
+- **Framework:** React v19.3.x
+- **UI Library:** Material-UI (MUI) v9.6.x
+- **Blockchain Interaction:** Viem v2.58.x (Web3.js is NOT used and is not a dependency)
 - **State Management:** zustand v5
 - **Language:** TypeScript v6.0.x
-- **Build Tool:** Vite v8.1.x
+- **Build Tool:** Vite v8.4.x
 - **Package Manager:** Yarn v4.17.x
 
 ## Key Architectural Patterns

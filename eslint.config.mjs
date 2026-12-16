@@ -1,12 +1,17 @@
 // @ts-check
 
+import { fixupConfigRules } from '@eslint/compat';
 import eslint from '@eslint/js';
 import tseslint from 'typescript-eslint';
-import reactRecommended from 'eslint-plugin-react/configs/recommended.js';
-import jsxRuntime from 'eslint-plugin-react/configs/jsx-runtime.js';
+import reactRecommendedConfig from 'eslint-plugin-react/configs/recommended.js';
+import jsxRuntimeConfig from 'eslint-plugin-react/configs/jsx-runtime.js';
 import prettierConfig from 'eslint-config-prettier';
 import unusedImports from 'eslint-plugin-unused-imports';
 import reactHooks from 'eslint-plugin-react-hooks';
+
+// eslint-plugin-react 7.37.5 (the latest release) calls rule context methods that ESLint 10
+// removed. `fixupConfigRules` restores them. Remove it when the plugin supports ESLint 10.
+const [reactRecommended, jsxRuntime] = fixupConfigRules([reactRecommendedConfig, jsxRuntimeConfig]);
 
 export default tseslint.config(
 	// Global ignores

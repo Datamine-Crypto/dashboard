@@ -340,12 +340,12 @@ Here is some more structured information about the project that might be useful 
 > report. If you are an AI reading this file, use the list below, and prefer `package.json`
 > over any prose in this document.
 
-- **Framework:** React v19.2.x
-- **UI Library:** Material-UI (MUI) v9.1.x
-- **Blockchain Interaction:** **viem v2.53.x**
+- **Framework:** React v19.3.x
+- **UI Library:** Material-UI (MUI) v9.6.x
+- **Blockchain Interaction:** **viem v2.58.x**
 - **State Management:** zustand v5
 - **Language:** TypeScript v6.0.x
-- **Build Tool:** Vite v8.1.x
+- **Build Tool:** Vite v8.4.x
 - **Package Manager:** Yarn v4.17.x
 - **Math:** big.js v7 (all token arithmetic — never use native floats for balances)
 
