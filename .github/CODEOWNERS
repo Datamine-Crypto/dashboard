@@ -1,0 +1,13 @@
+# Each change needs a review from an owner (when branch protection has
+# "Require review from Code Owners" on).
+* @hodlforjesus
+
+# These files control what is deployed and what code the build runs.
+/.github/ @hodlforjesus
+/.yarnrc.yml @hodlforjesus
+/package.json @hodlforjesus
+/yarn.lock @hodlforjesus
+/vite.config.mts @hodlforjesus
+/index.html @hodlforjesus
+/src/security/ @hodlforjesus
+/src/app/configs/ @hodlforjesus

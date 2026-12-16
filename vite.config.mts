@@ -1,12 +1,14 @@
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 import mkcert from 'vite-plugin-mkcert';
+import { contentSecurityPolicyPlugin } from './src/security/contentSecurityPolicyPlugin';
 
 // https://vitejs.dev/config/
 export default defineConfig({
 	plugins: [
 		react(), // This plugin automatically handles Emotion's Babel transform if @emotion/react or @emotion/styled is detected.
 		mkcert(), // Enable HTTPS for development server
+		contentSecurityPolicyPlugin(), // Build only: writes the Content Security Policy into index.html
 	],
 	resolve: {
 		alias: {

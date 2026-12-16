@@ -10,6 +10,7 @@ export const getNetworkConfig = (layer: Layer): StaticConfig => {
 	switch (layer) {
 		case Layer.Layer2: // L2 Configuration (Arbitrum)
 			return {
+				chainId: 42161,
 				uniswapV3UsdcEthTokenContractAddress: '0xc31e54c7a869b9fcbecc14363cf510d1c41fa443',
 				uniswapMulticallAdress: '0x0769fd68dFb93167989C6f7254cd0D766Fb2841F',
 				wrappedEthAddress: '0x82aF49447D8a07e3bd95BD0d56f35241523fBab1',
@@ -17,6 +18,7 @@ export const getNetworkConfig = (layer: Layer): StaticConfig => {
 			};
 		case Layer.Layer1: // L1 Configuration (Ethereum Mainnet)
 			return {
+				chainId: 1,
 				uniswapV3UsdcEthTokenContractAddress: '0x8ad599c3a0ff1de082011efddc58f1908eb6e6d8',
 				uniswapMulticallAdress: '0x5ba1e12693dc8f9c48aad8770482f4739beed696',
 				wrappedEthAddress: '0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2',
@@ -28,6 +30,12 @@ export const getNetworkConfig = (layer: Layer): StaticConfig => {
  * Interface defining the static configuration for a blockchain network.
  */
 interface StaticConfig {
+	/**
+	 * Chain id of the network (EIP-155). The wallet must be on this chain before the dashboard
+	 * sends a transaction for an ecosystem of this layer.
+	 */
+	chainId: number;
+
 	/**
 	 * Address of Uniswap V3 USDC/ETH pool. Used for USDC pricing.
 	 */

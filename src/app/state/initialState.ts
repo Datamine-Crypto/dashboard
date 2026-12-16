@@ -2,6 +2,7 @@ import { getEcosystemConfig } from '@/app/configs/config';
 import { Ecosystem, NetworkType } from '@/app/configs/config.common';
 import { HelpArticle } from '@/app/helpArticles';
 import { devLog } from '@/utils/devLog';
+import { getValidAddresses } from '@/utils/addressHelpers';
 import { ReducerQuery } from '@/utils/reducer/sideEffectReducer';
 import {
 	ConnectionMethod,
@@ -17,8 +18,11 @@ import {
 } from '@/app/interfaces';
 
 const getDefaultEcosystem = () => {
+	// Each page of this origin can write `localStorage`. A value that is not an ecosystem would
+	// stop the application at start, so it is ignored.
 	const targetEcosystem = localStorage.getItem('targetEcosystem');
-	if (targetEcosystem) {
+	const knownEcosystems: string[] = Object.values(Ecosystem);
+	if (targetEcosystem && knownEcosystems.includes(targetEcosystem)) {
 		return targetEcosystem as Ecosystem;
 	}
 
@@ -86,12 +90,13 @@ export const parseStoredGemAddresses = (rawJson: string | null): Record<string, 
 		}
 
 		// Rebuilt from the defaults so every ecosystem key is guaranteed present, keeping only
-		// entries that are genuinely arrays of strings.
+		// entries that are valid addresses. Each page of this origin can write `localStorage`, so a
+		// stored value is checked like a typed one before it goes into a smart contract call.
 		const validated = defaults;
 		for (const ecosystemKey of Object.keys(defaults)) {
 			const storedAddresses = (parsed as Record<string, unknown>)[ecosystemKey];
 			if (Array.isArray(storedAddresses)) {
-				validated[ecosystemKey] = storedAddresses.filter((entry): entry is string => typeof entry === 'string');
+				validated[ecosystemKey] = getValidAddresses(storedAddresses);
 			}
 		}
 		return validated;

@@ -12,7 +12,7 @@ When users trade tokens, your pooled assets may shift in ratio. For example, if 
 
 No. When you supply a pair (e.g., DAM/ETH), you receive a liquidity token for that specific pool. People trade with the pool itself, not directly with your deposited tokens. Your liquidity token allows you to withdraw a ratio of ETH and DAM from the pool in the future. While this ratio can change with market dynamics, your assets will not disappear. You will also continue to benefit from collecting swap fees.
 
-For a more technical explanation, we recommend reading: [A Graphical Guide for Understanding Uniswap](https://docs.ethhub.io/guides/graphical-guide-for-understanding-uniswap/)
+For a more technical explanation, we recommend reading: [the Uniswap documentation](https://docs.uniswap.org/)
 
 ## Step 1: Add Liquidity to the ETH-DAM Pair
 
@@ -46,7 +46,7 @@ The transaction will initially show as pending and then confirm.
 
 ![Uniswap](../../helpArticles/assets/images/pngs/uniswap/uniswap16.png#_maxWidth=512)
 
-You can view your pooled liquidity by visiting: [uniswap.exchange/pool](https://uniswap.exchange/pool)
+You can view your pooled liquidity by visiting: [app.uniswap.org/pool](https://app.uniswap.org/pool)
 
 ![Uniswap](../../helpArticles/assets/images/pngs/uniswap/uniswap17.png#_maxWidth=512)
 
@@ -54,7 +54,7 @@ You can add or remove your pooled ETH/DAM tokens at any time. Congratulations, y
 
 ## Step 4: Swapping DAM Tokens
 
-To swap DAM tokens, ensure you are on: [uniswap.exchange/swap](https://uniswap.exchange/swap)
+To swap DAM tokens, ensure you are on: [app.uniswap.org/swap](https://app.uniswap.org/swap)
 
 This menu allows you to swap DAM for any ERC-20 token, and vice-versa. Calculations are based on the current market price.
 

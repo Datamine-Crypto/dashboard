@@ -286,6 +286,22 @@ export const validatorCharacterColors = {
 } as const;
 
 /**
+ * Styles of the notice that replaces the dashboard inside a frame of another page
+ * (`src/security/FramedPageNotice.tsx`). The notice has no theme provider, so it uses plain
+ * style objects.
+ */
+export const framedPageNoticeStyles = {
+	notice: {
+		color: appPalette.textPrimary,
+		textAlign: 'center',
+		padding: '32px',
+	},
+	link: {
+		color: appPalette.highlight,
+	},
+} as const;
+
+/**
  * Colors of the live (real time) layer of the Liquidity Dashboard: block progress, growing
  * balances, validator journey and the activity feed.
  */

@@ -17,9 +17,12 @@ import {
 import { getFullHelpArticle } from '@/app/state/queries/web3/help/GetFullHelpArticle';
 import { getPauseGameResponse } from '@/app/state/queries/web3/gamefi/GetPauseGameResponse';
 import { getResumeGameResponse } from './queries/web3/gamefi/GetResumeGameResponse';
+import { withNetworkGuard } from '@/web3/utils/networkGuard';
 // This module executes the asynchronous Web3 operations requested by the sideEffectReducer.
 // Each function here corresponds to a specific blockchain interaction (e.g., minting, burning, reading contract data).
 // It's crucial that these functions handle network errors and return results back to the reducer for state updates.
+// Each handler that sends a transaction is wrapped in `withNetworkGuard`: it stops the transaction when the
+// wallet is not on the network of the selected ecosystem.
 export const queryHandlers = {
 	/**
 	 * Finds and initializes the Web3 provider (MetaMask).
@@ -39,29 +42,29 @@ export const queryHandlers = {
 	/**
 	 * Authorizes the FLUX contract to spend the user's DAM tokens.
 	 */
-	[commonLanguage.queries.Flux.GetAuthorizeOperatorResponse]: getAuthorizeFluxOperatorResponse,
+	[commonLanguage.queries.Flux.GetAuthorizeOperatorResponse]: withNetworkGuard(getAuthorizeFluxOperatorResponse),
 	/**
 	 * Locks a specified amount of DAM tokens to start minting FLUX.
 	 */
-	[commonLanguage.queries.Flux.GetLockInDamTokensResponse]: getLockInDamTokensResponse,
+	[commonLanguage.queries.Flux.GetLockInDamTokensResponse]: withNetworkGuard(getLockInDamTokensResponse),
 	/**
 	 * Mints available FLUX tokens.
 	 */
-	[commonLanguage.queries.Flux.GetMintResponse]: getMintFluxResponse,
+	[commonLanguage.queries.Flux.GetMintResponse]: withNetworkGuard(getMintFluxResponse),
 
-	[commonLanguage.queries.Flux.GetSetMintSettingsResponse]: getSetMintSettingsResponse,
+	[commonLanguage.queries.Flux.GetSetMintSettingsResponse]: withNetworkGuard(getSetMintSettingsResponse),
 	/**
 	 * Burns a specified amount of FLUX tokens to increase the minting multiplier.
 	 */
-	[commonLanguage.queries.Flux.GetBurnResponse]: getBurnFluxResponse,
+	[commonLanguage.queries.Flux.GetBurnResponse]: withNetworkGuard(getBurnFluxResponse),
 	/**
 	 * Burns tokens through the Datamine Market to collect rewards from other validators.
 	 */
-	[commonLanguage.queries.Market.GetMarketBurnFluxResponse]: getMarketBurnFluxResponse,
+	[commonLanguage.queries.Market.GetMarketBurnFluxResponse]: withNetworkGuard(getMarketBurnFluxResponse),
 	/**
 	 * Deposits tokens into the Datamine Market to be available for public burning.
 	 */
-	[commonLanguage.queries.Market.GetDepositMarketResponse]: getDepositMarketResponse,
+	[commonLanguage.queries.Market.GetDepositMarketResponse]: withNetworkGuard(getDepositMarketResponse),
 	/**
 	 * Refreshes the data for all addresses listed in the Datamine Gems GameFi market.
 	 */
@@ -69,11 +72,11 @@ export const queryHandlers = {
 	/**
 	 * Withdraws all accumulated rewards from the Datamine Market.
 	 */
-	[commonLanguage.queries.Market.GetWithdrawMarketResponse]: getWithdrawMarketResponse,
+	[commonLanguage.queries.Market.GetWithdrawMarketResponse]: withNetworkGuard(getWithdrawMarketResponse),
 	/**
 	 * Unlocks all previously locked DAM tokens.
 	 */
-	[commonLanguage.queries.Flux.GetUnlockDamTokensResponse]: getUnlockDamTokensResponse,
+	[commonLanguage.queries.Flux.GetUnlockDamTokensResponse]: withNetworkGuard(getUnlockDamTokensResponse),
 
 	/**
 	 * Fetches the full body of a help article.
@@ -83,12 +86,12 @@ export const queryHandlers = {
 	/**
 	 * Pauses current GameFi game
 	 */
-	[commonLanguage.queries.GameFi.GetPauseGameResponse]: getPauseGameResponse,
+	[commonLanguage.queries.GameFi.GetPauseGameResponse]: withNetworkGuard(getPauseGameResponse),
 
 	/**
 	 * Resumes current GameFi game
 	 */
-	[commonLanguage.queries.GameFi.GetResumeGameResponse]: getResumeGameResponse,
+	[commonLanguage.queries.GameFi.GetResumeGameResponse]: withNetworkGuard(getResumeGameResponse),
 };
 
 export default queryHandlers;

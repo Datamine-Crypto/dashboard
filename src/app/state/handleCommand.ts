@@ -8,7 +8,7 @@ import {
 	commonLanguage as reducerCommonLanguage,
 } from '@/utils/reducer/sideEffectReducer';
 import copyToClipBoard from '@/utils/copyToClipboard';
-import { containsAddress, isSameAddress } from '@/utils/addressHelpers';
+import { containsAddress, getValidAddress, isSameAddress } from '@/utils/addressHelpers';
 import { devLog } from '@/utils/devLog';
 import { getPriceToggle, parseBigInt } from '@/utils/mathHelpers';
 import { commonLanguage } from '@/app/state/commonLanguage';
@@ -22,6 +22,15 @@ import { GetSetMintSettingsResponseQuery } from '@/app/state/queries/web3/batchM
 import { GetMarketBurnFluxResponseQuery, GetDepositMarketResponseQuery } from '@/app/state/queries/web3/MarketQueries';
 import { Gem } from '@/react/elements/Fragments/DatamineGemsGame';
 import { HelpArticle } from '@/app/helpArticles';
+
+/**
+ * State for a command that got an address that is not valid (see `getValidAddress`).
+ * No query is added, so no transaction starts.
+ */
+const getInvalidAddressState = (state: AppState): AppState => ({
+	...state,
+	error: commonLanguage.errors.InvalidAddress,
+});
 
 /**
  * Handles synchronous commands dispatched by the UI or other parts of the application.
@@ -532,7 +541,15 @@ export const handleCommand = (state: AppState, command: ReducerCommand) => {
 			};
 		case commonLanguage.commands.Flux.LockInDamTokens: {
 			try {
-				const { amount, minterAddress } = command.payload as { amount: string; minterAddress: string };
+				const { amount, minterAddress: enteredMinterAddress } = command.payload as {
+					amount: string;
+					minterAddress: string;
+				};
+
+				const minterAddress = getValidAddress(enteredMinterAddress);
+				if (!minterAddress) {
+					return getInvalidAddressState(state);
+				}
 
 				const amountBigInt = parseBigInt(amount);
 
@@ -554,11 +571,22 @@ export const handleCommand = (state: AppState, command: ReducerCommand) => {
 			}
 		}
 		case commonLanguage.commands.Flux.Mint: {
-			const { sourceAddress, targetAddress, blockNumber } = command.payload as {
+			const {
+				sourceAddress: enteredSourceAddress,
+				targetAddress: enteredTargetAddress,
+				blockNumber,
+			} = command.payload as {
 				sourceAddress: string;
 				targetAddress: string;
 				blockNumber: string;
 			};
+
+			// Minted tokens that go to a wrong address cannot be returned.
+			const sourceAddress = getValidAddress(enteredSourceAddress);
+			const targetAddress = getValidAddress(enteredTargetAddress);
+			if (!sourceAddress || !targetAddress) {
+				return getInvalidAddressState(state);
+			}
 
 			return {
 				...state,
@@ -646,7 +674,12 @@ export const handleCommand = (state: AppState, command: ReducerCommand) => {
 			};
 		}
 		case commonLanguage.commands.Flux.Burn: {
-			const { amount, address } = command.payload as { amount: string; address: string };
+			const { amount, address: enteredAddress } = command.payload as { amount: string; address: string };
+
+			const address = getValidAddress(enteredAddress);
+			if (!address) {
+				return getInvalidAddressState(state);
+			}
 
 			try {
 				const amountBigInt = parseBigInt(amount);
@@ -669,7 +702,12 @@ export const handleCommand = (state: AppState, command: ReducerCommand) => {
 			}
 		}
 		case commonLanguage.commands.SetMinterSettings: {
-			const { address } = command.payload as { address: string };
+			const { address: enteredAddress } = command.payload as { address: string };
+
+			const address = getValidAddress(enteredAddress);
+			if (!address) {
+				return getInvalidAddressState(state);
+			}
 
 			try {
 				return {
@@ -712,7 +750,13 @@ export const handleCommand = (state: AppState, command: ReducerCommand) => {
 			};
 		}
 		case commonLanguage.commands.Market.AddGemAddress: {
-			const { address } = command.payload as { address: string };
+			const { address: enteredAddress } = command.payload as { address: string };
+
+			// The address is saved and later used in smart contract reads and as a burn target.
+			const address = getValidAddress(enteredAddress);
+			if (!address) {
+				return getInvalidAddressState(state);
+			}
 
 			// Fall back to an empty list: `gemAddresses` is rehydrated from localStorage, so a
 			// value written by an older build may not carry every ecosystem key.

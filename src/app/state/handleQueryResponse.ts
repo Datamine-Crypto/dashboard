@@ -330,6 +330,18 @@ export const handleQueryResponse = ({ state, payload }: ReducerQueryHandler<AppS
 
 		case commonLanguage.queries.Flux.GetAuthorizeOperatorResponse: {
 			if (err) {
+				// This step starts from a card, not from a dialog that shows `state.error`. Without a
+				// message the button seems to do nothing when the wallet is on the wrong network.
+				if (err === commonLanguage.errors.WrongNetwork) {
+					return {
+						...state,
+						dialog: DialogType.TitleMessage,
+						dialogParams: {
+							title: commonLanguage.errors.WrongNetworkTitle,
+							message: commonLanguage.errors.WrongNetwork,
+						},
+					};
+				}
 				return state;
 			}
 

@@ -1,0 +1,43 @@
+# Checks each pull request before it can go to main (main is deployed to production).
+# Make "checks" a required status check in the branch protection of main.
+name: Pull request checks
+
+on:
+  pull_request:
+
+permissions: {}
+
+concurrency:
+  group: 'ci-${{ github.ref }}'
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Enable Corepack
+        run: corepack enable
+      - name: Set up Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+          cache: 'yarn'
+      - name: Install dependencies
+        # Hardened mode: Yarn compares each lockfile entry with the registry.
+        env:
+          YARN_ENABLE_HARDENED_MODE: 1
+        run: yarn install --immutable
+      - name: Lint
+        run: yarn lint
+      - name: Type check
+        run: yarn tsc --noEmit -p tsconfig.json
+      - name: Build
+        run: yarn build
+      - name: Audit the packages that go into the deployed page
+        run: yarn npm audit --environment production --recursive --severity high

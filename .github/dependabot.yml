@@ -1,0 +1,24 @@
+# Dependabot opens pull requests for new versions of GitHub Actions and npm packages.
+# The cooldown agrees with npmMinimalAgeGate in .yarnrc.yml: a new release is used only after
+# 7 days, because most malicious releases are found and removed in that time.
+version: 2
+updates:
+  - package-ecosystem: 'github-actions'
+    directory: '/'
+    schedule:
+      interval: 'weekly'
+    cooldown:
+      default-days: 7
+
+  - package-ecosystem: 'npm'
+    directory: '/'
+    schedule:
+      interval: 'weekly'
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        update-types:
+          - 'minor'
+          - 'patch'

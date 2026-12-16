@@ -163,7 +163,7 @@ Extra information help you understand the Datamine ecosystem better:
 #### 10. GitHub Pages Deployment
 
 - The `homepage` field in `package.json` is set to `.`, which is crucial for GitHub Pages deployments when the site is hosted in a subfolder (e.g., `your-username.github.io/your-repo-name/`). This ensures that relative paths for assets are correctly resolved.
-- The GitHub Actions workflow (`.github/workflows/deploy.yml`) now explicitly sets `yarn-version: 4.10.3` in the `setup-node` step, ensuring the correct Yarn version is used during the build process.
+- The GitHub Actions workflow (`.github/workflows/deploy.yml`) runs `corepack enable`, so the build uses the Yarn version and hash from the `packageManager` field of `package.json`.
 
 #### 11. Additional Development Setup & Tools
 
@@ -446,6 +446,18 @@ This map outlines the key concepts, components, and principles of the Datamine N
 - Validator levels come from `helpers/milestones.ts`: Day 1, Week 1, full time bonus, then each month and each year of validator age.
 - `ValidatorCharacter` (left of the level in `ValidatorJourney`) is a pixel art miner that hits a rock with a pickaxe. The sprites are rows of characters in `helpers/characterSprites.ts`, drawn by `PixelArtSprite`. The validator age gives the outfit (`getCharacterProgress` in `helpers/character.ts`: cap, helmet, lamp, cape, crown, glow). The burn multiplier gives the pickaxe (`getPickaxeProgress`: wood, stone, copper, iron, gold, diamond, and the legendary pickaxe at the maximum). Colors are `validatorCharacterColors` in `src/theme/appTheme.ts`. Pixel size and pickaxe limits are in `liveDashboardConfig.character`.
 - The growing balance shows decimals down to the last digit that changes at least one time in 3 seconds (`getMovingDecimals`, `ticker.lastDigitMaxChangeSeconds`).
+
+### Security (web3 dapp on GitHub Pages)
+
+- The dashboard asks users to sign transactions, so the integrity of the deployed page protects user funds. `SECURITY.md` has the report procedure and a summary table.
+- Feature folder: `src/security/`. GitHub Pages cannot send HTTP headers, so `contentSecurityPolicyPlugin.ts` (a Vite plugin, build only) writes the Content Security Policy and the referrer policy into `index.html` in place of the `<!-- security-meta -->` comment. The build fails if the comment is missing. Directives are in `security.config.ts`.
+- The plugin calculates the hash of each inline script of `index.html`. Do not add inline event attributes (`onclick="..."`). A new outside host for `fetch`, images, fonts or frames must be added to `security.config.ts`, or the browser blocks it (only in the build, not in the dev server). Test with `yarn build` and a static server.
+- `connect-src 'self'`: blockchain reads go through the wallet provider, not through `fetch`. Do not add an RPC URL or an API call without a decision about the policy.
+- `frameGuard.ts`: inside a frame of another page, `index.tsx` renders `FramedPageNotice` and does not load the app (clickjacking protection, because `frame-ancestors` cannot be set on GitHub Pages).
+- `getValidAddress` (`src/utils/addressHelpers.ts`) checks each address that comes from the user, the URL or `localStorage` (EIP-55 checksum for mixed case, no zero address). Use it in `handleCommand.ts` before an address goes into a transaction query (`getInvalidAddressState` gives the error state).
+- `withNetworkGuard` (`src/web3/utils/networkGuard.ts`) wraps each query handler in `handleQuery.ts` that sends a transaction. It compares the wallet chain id with `chainId` of the ecosystem (`config.network.ts`). Wrap each new transaction handler.
+- Supply chain: `.yarnrc.yml` has `enableScripts: false`, `npmMinimalAgeGate: 7d` and no git sources. `package.json` pins Yarn with a hash (`packageManager`). Workflow actions are pinned to commit SHAs, and an action that calls a second action must pin it too (read its `action.yml` before an update). The workflows install with `YARN_ENABLE_HARDENED_MODE`. In `deploy.yml` the build job (runs npm code) has only `contents: read`, and the deploy job (can publish) runs no repository code. `ci.yml` runs lint, type check, build and `yarn npm audit` for each pull request.
+- Contract addresses are fixed in `src/app/configs/`. Do not read an address for a transaction from a server, the URL or `localStorage` without `getValidAddress`.
 
 ### Question-Driven Context Expansion
 

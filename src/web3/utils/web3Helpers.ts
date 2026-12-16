@@ -397,12 +397,19 @@ export const withWeb3 = (contract: GenericContract | null | undefined) => {
 	};
 
 	const authorizeOperator = async ({ operator, from }: AuthorizeOperatorParams) => {
-		const fees = await getGasFees(publicClient);
-		const hash = await contract.write.authorizeOperator([operator], {
-			account: from as Address,
-			...fees,
-		});
-		return await waitForReceipt(hash);
+		try {
+			// Simulate first, as for each other transaction
+			await contract.simulate.authorizeOperator([operator], { account: from as Address });
+
+			const fees = await getGasFees(publicClient);
+			const hash = await contract.write.authorizeOperator([operator], {
+				account: from as Address,
+				...fees,
+			});
+			return await waitForReceipt(hash);
+		} catch (err) {
+			rethrowWeb3Error(err);
+		}
 	};
 
 	const getAddressLock = (address: string) => {

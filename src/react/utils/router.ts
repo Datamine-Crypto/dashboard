@@ -4,6 +4,7 @@ import { helpArticles } from '@/app/helpArticles';
 import { ReducerDispatch } from '@/utils/reducer/sideEffectReducer';
 import { getEcosystemConfig } from '@/app/configs/config';
 import { Ecosystem } from '@/app/configs/config.common';
+import { getValidAddress } from '@/utils/addressHelpers';
 
 export enum Page {
 	Dashboard,
@@ -29,7 +30,8 @@ export const getPageDetails = () => {
 		const getAddress = () => {
 			const route = path.split('/');
 			if (route.length === 2 && !!route[1]) {
-				return route[1];
+				// The URL can come from an outside link. Text that is not an address is ignored.
+				return getValidAddress(route[1]);
 			}
 			return null;
 		};
