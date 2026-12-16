@@ -18,7 +18,7 @@ import {
 	TextField,
 	Typography,
 } from '@mui/material';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import Big from 'big.js';
 
 import { useAppStore } from '@/react/utils/appStore';
@@ -35,11 +35,12 @@ import {
 	Whatshot as WhatshotIcon,
 	InsertInvitation,
 } from '@mui/icons-material';
-import dayjs, { Dayjs } from 'dayjs';
+import { Dayjs } from 'dayjs';
 import { Layer } from '@/app/configs/config.common';
 import { DialogType, Token } from '@/app/interfaces';
 import { formatMoney } from '@/utils/formatMoney';
 import { isSameAddress } from '@/utils/addressHelpers';
+import { getForecastBlocks, getForecastDate, getStartOfTodayMs } from '@/utils/forecastDateHelpers';
 import LiveBalanceTicker from '@/react/liveDashboard/components/LiveBalanceTicker';
 import LiveDashboardContent from '@/react/liveDashboard/components/LiveDashboardContent';
 import LiveEventFeed from '@/react/liveDashboard/components/LiveEventFeed';
@@ -217,6 +218,19 @@ const CallToActionCard: React.FC = () => {
 			isMounted = false;
 		};
 	}, [forecastSettings.enabled, datePickerDeps.AdapterDayjs]);
+
+	// The date pickers compare their value by object identity. A new date object on each render
+	// (each new block) makes an open picker drop the selection and go back to the saved date.
+	// These values change only when the forecast blocks or the current day change.
+	const startOfTodayMs = getStartOfTodayMs();
+	const forecastStartDate = useMemo(
+		() => getForecastDate(startOfTodayMs, forecastSettings.forecastStartBlocks),
+		[startOfTodayMs, forecastSettings.forecastStartBlocks]
+	);
+	const forecastEndDate = useMemo(
+		() => getForecastDate(startOfTodayMs, forecastSettings.forecastBlocks),
+		[startOfTodayMs, forecastSettings.forecastBlocks]
+	);
 
 	// Prevent inputs from autofills
 	const removeAutocompleteProps = {
@@ -568,12 +582,6 @@ const CallToActionCard: React.FC = () => {
 							return null;
 						}
 						const getStartArea = () => {
-							const value = dayjs()
-								.set('hour', 0)
-								.set('minute', 0)
-								.set('second', 0)
-								.set('millisecond', 0)
-								.add(parseFloat(forecastSettings.forecastStartBlocks) / (60 / 12), 'minutes');
 							const getBlocksDropdown = () => {
 								if (
 									!datePickerDeps.LocalizationProvider ||
@@ -591,20 +599,13 @@ const CallToActionCard: React.FC = () => {
 									<LocalizationProvider dateAdapter={AdapterDayjs}>
 										<MobileDatePicker
 											closeOnSelect={true}
-											value={value}
+											value={forecastStartDate}
 											label="From"
-											onChange={(date) => {
+											onChange={(date: Dayjs | null) => {
 												if (date) {
-													date = date.set('hour', 0).set('minute', 0).set('second', 0).set('millisecond', 0);
-													const currentDate = dayjs()
-														.set('hour', 0)
-														.set('minute', 0)
-														.set('second', 0)
-														.set('millisecond', 0);
-													const blocksDiff = date.diff(currentDate, 'minutes') * (60 / 12);
 													dispatch({
 														type: commonLanguage.commands.Forecasting.SetStartBlocks,
-														payload: blocksDiff.toString(),
+														payload: getForecastBlocks(date),
 													});
 												}
 											}}
@@ -655,12 +656,6 @@ const CallToActionCard: React.FC = () => {
 						const blocksDiff = addressDetails.blockNumber - addressLock.lastMintBlockNumber;
 						if (forecastSettings.enabled) {
 							//const additionalBlocks = forecastSettings.forecastStartBlocks
-							const value = dayjs()
-								.set('hour', 0)
-								.set('minute', 0)
-								.set('second', 0)
-								.set('millisecond', 0)
-								.add(parseFloat(forecastSettings.forecastBlocks) / (60 / 12), 'minutes');
 							const getBlocksDropdown = () => {
 								if (
 									!datePickerDeps.LocalizationProvider ||
@@ -679,19 +674,12 @@ const CallToActionCard: React.FC = () => {
 										<MobileDatePicker
 											closeOnSelect={true}
 											label="To"
-											value={value}
+											value={forecastEndDate}
 											onChange={(date: Dayjs | null) => {
 												if (date) {
-													date = date.set('hour', 0).set('minute', 0).set('second', 0).set('millisecond', 0);
-													const currentDate = dayjs()
-														.set('hour', 0)
-														.set('minute', 0)
-														.set('second', 0)
-														.set('millisecond', 0);
-													const blocksDiff = date.diff(currentDate, 'minutes') * (60 / 12);
 													dispatch({
 														type: commonLanguage.commands.Forecasting.SetBlocks,
-														payload: blocksDiff.toString(),
+														payload: getForecastBlocks(date),
 													});
 												}
 											}}
