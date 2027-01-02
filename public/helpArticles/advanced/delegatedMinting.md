@@ -14,7 +14,7 @@ Click "Start Validator" to begin the process.
 
 At the next screen, enter the total DAM tokens you would like to start your validator with. Then select the following Minting Address option:
 
-**"I want another address to mint FLUX on my behalf (Delegated Minter)"**
+**"Delegated Minting (Another address mints FLUX for me)"**
 
 Be sure to enter the Ethereum address that will mint your FLUX (e.g. your friend's Ethereum address).
 

@@ -7,7 +7,8 @@ import { OpenInNew } from '@mui/icons-material';
 import { getEcosystemConfig } from '@/app/configs/config';
 import { Layer } from '@/app/configs/config.common';
 import { Token } from '@/app/interfaces';
-import { formatBigInt, formatBigIntPercent, getPriceToggle } from '@/utils/mathHelpers';
+import { formatBigInt, formatBigIntPercent, getUsdAmount } from '@/utils/mathHelpers';
+import { usdFormatter } from '@/currency/helpers/currencyFormat';
 import DetailedListItem from '@/react/elements/Fragments/DetailedListItem';
 import LightTooltip from '@/react/elements/LightTooltip';
 import { tss } from 'tss-react/mui';
@@ -90,7 +91,7 @@ const LockedLiquidityCard: React.FC = () => {
 	const getFluxAvailableLiquidity = () => {
 		const permaLockedMintableToken =
 			(uniswapFluxTokenReserves.flux * BigInt(Math.floor(percentLockedLiquidity * 100))) / 10000n;
-		const fluxEthUsdcLiquidity = `$${getPriceToggle({ value: permaLockedMintableToken, inputToken: Token.Mintable, outputToken: Token.USDC, balances, round: 2 })}`;
+		const fluxEthUsdcLiquidity = usdFormatter.format(getUsdAmount(permaLockedMintableToken, Token.Mintable, balances));
 		return (
 			<DetailedListItem
 				title={`Perma-Locked Liquidity:`}
@@ -108,7 +109,7 @@ const LockedLiquidityCard: React.FC = () => {
 
 	const getFluxAvailableLiquidityEth = () => {
 		const permaLockedEth = (uniswapFluxTokenReserves.eth * BigInt(Math.floor(percentLockedLiquidity * 100))) / 10000n;
-		const fluxEthUsdcLiquidity = `$${getPriceToggle({ value: permaLockedEth, inputToken: Token.ETH, outputToken: Token.USDC, balances, round: 2 })}`;
+		const fluxEthUsdcLiquidity = usdFormatter.format(getUsdAmount(permaLockedEth, Token.ETH, balances));
 		return (
 			<DetailedListItem
 				title={`Perma-Locked ETH:`}

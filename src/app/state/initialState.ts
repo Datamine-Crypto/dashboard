@@ -4,6 +4,7 @@ import { HelpArticle } from '@/app/helpArticles';
 import { devLog } from '@/utils/devLog';
 import { getValidAddresses } from '@/utils/addressHelpers';
 import { ReducerQuery } from '@/utils/reducer/sideEffectReducer';
+import { SmartAccountMigrationStatus } from '@/smartAccountMigration/smartAccountMigration.types';
 import {
 	ConnectionMethod,
 	Game,
@@ -231,6 +232,26 @@ export const initialState = {
 	game: Game.HodlClicker,
 
 	currentAddressHodlClickerAddressLock: null as HodlClickerAddressLockDetailsViewModel | null,
+
+	/**
+	 * Smart account migration status of the connected account (see `src/smartAccountMigration/`).
+	 * `null` when the feature is off (no receiver address in the config, or the wallet is on a
+	 * different network) or the status is not known.
+	 */
+	smartAccountMigration: null as SmartAccountMigrationStatus | null,
+
+	/**
+	 * Smart account migration status of the displayed account (the address in the URL, or the
+	 * connected account). The notice on the dashboard uses it. It is the same object as
+	 * `smartAccountMigration` when the dashboard shows the connected account.
+	 */
+	displayedSmartAccountMigration: null as SmartAccountMigrationStatus | null,
+
+	/**
+	 * Accounts (with the network) for which the migration dialog was shown in this page visit.
+	 * The dashboard opens the dialog by itself one time for each of them.
+	 */
+	shownSmartAccountMigrationDialogKeys: [] as string[],
 };
 
 export type AppState = typeof initialState;

@@ -1,7 +1,7 @@
 import { Box, Typography } from '@mui/material';
 import React from 'react';
 import { useShallow } from 'zustand/react/shallow';
-import { formatUsdAuto } from '@/react/liveDashboard/helpers/formatting';
+import { usdFormatter } from '@/currency/helpers/currencyFormat';
 import { liveDashboardConfig } from '@/react/liveDashboard/liveDashboard.config';
 import { selectActiveSnapshot, useLiveDashboardStore } from '@/react/liveDashboard/liveDashboardStore';
 
@@ -13,9 +13,9 @@ interface IncomeRate {
 }
 
 /**
- * The income of the validator in USD for a month and for a year, at the rate of the current block
+ * The income of the validator for a month and for a year, at the rate of the current block
  * (the current multipliers and price). With Automatic Recompounding on, it also shows the value
- * that was burned to the validator until now.
+ * that was burned to the validator until now. The amounts are in USD.
  */
 const LiveIncomeRates: React.FC = () => {
 	const { mintPerBlockAmount, mintableTokenPriceUsd, burnedAmount, isAutomaticRecompoundingActive } =
@@ -44,7 +44,7 @@ const LiveIncomeRates: React.FC = () => {
 					{label}
 				</Typography>
 				<Typography component="div" variant="h5" sx={{ fontVariantNumeric: 'tabular-nums' }}>
-					+{formatUsdAuto(usdAmount)}
+					+{usdFormatter.formatAuto(usdAmount)}
 				</Typography>
 			</Box>
 		);
@@ -57,7 +57,7 @@ const LiveIncomeRates: React.FC = () => {
 			<Typography component="div" color="textSecondary" variant="body2" sx={{ mt: 2 }}>
 				Automatic Recompounding mints your balance and burns it to this address. Burned to this address until now:{' '}
 				<Typography component="span" color="textPrimary" variant="body2">
-					{formatUsdAuto(burnedAmount * mintableTokenPriceUsd)}
+					{usdFormatter.formatAuto(burnedAmount * mintableTokenPriceUsd)}
 				</Typography>
 			</Typography>
 		);

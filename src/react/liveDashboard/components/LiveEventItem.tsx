@@ -14,6 +14,8 @@ import {
 } from '@mui/icons-material';
 import { Box, Chip, Typography } from '@mui/material';
 import React from 'react';
+import { formatUsdAmountPlaceholders } from '@/currency/helpers/currencyText';
+import { usdFormatter } from '@/currency/helpers/currencyFormat';
 import { formatClockTime, formatNumber } from '@/react/liveDashboard/helpers/formatting';
 import { liveAnimations, REDUCED_MOTION_QUERY } from '@/react/liveDashboard/liveDashboard.animations';
 import { LiveEvent, LiveEventTone, LiveEventType } from '@/react/liveDashboard/liveDashboard.types';
@@ -68,6 +70,9 @@ interface LiveEventItemProps {
 
 /**
  * One line of the activity feed. A new event slides in from the side.
+ *
+ * The saved texts of an event have placeholders for money amounts. They are formatted here, in
+ * USD, so a change of the money format also changes old events.
  */
 const LiveEventItem: React.FC<LiveEventItemProps> = React.memo(function LiveEventItem({ liveEvent }) {
 	const toneColor = toneColors[liveEvent.tone];
@@ -98,11 +103,11 @@ const LiveEventItem: React.FC<LiveEventItemProps> = React.memo(function LiveEven
 			</Box>
 			<Box sx={{ minWidth: 0 }}>
 				<Typography component="div">
-					{liveEvent.title}
+					{formatUsdAmountPlaceholders(liveEvent.title, usdFormatter)}
 					{getAwayChip()}
 				</Typography>
 				<Typography component="div" color="textSecondary" variant="body2">
-					{liveEvent.detail}
+					{formatUsdAmountPlaceholders(liveEvent.detail, usdFormatter)}
 				</Typography>
 			</Box>
 			<Typography

@@ -88,6 +88,15 @@ export const commonLanguage = {
 			PauseGame: 'GAMEFI_PAUSE_GAME',
 			ResumeGame: 'GAMEFI_RESUME_GAME',
 		},
+		SmartAccount: {
+			/**
+			 * Registers the shared ERC-777 receiver for the connected smart account in the ERC-1820 registry.
+			 * See `src/smartAccountMigration/`.
+			 */
+			Migrate: 'SMART_ACCOUNT_MIGRATE',
+			/** Opens the dialog that explains the migration, for the displayed account. */
+			ShowMigrationDialog: 'SHOW_SMART_ACCOUNT_MIGRATION_DIALOG',
+		},
 	},
 	queries: {
 		FindAccountState: 'FIND_ACCOUNT_STATE',
@@ -121,6 +130,9 @@ export const commonLanguage = {
 			GetPauseGameResponse: 'GET_GAMEFI_PAUSE_GAME_RESPONSE',
 			GetResumeGameResponse: 'GET_GAMEFI_RESUME_GAME_RESPONSE',
 		},
+		SmartAccount: {
+			GetMigrateResponse: 'GET_SMART_ACCOUNT_MIGRATE_RESPONSE',
+		},
 	},
 	errors: {
 		AlreadyInitialized: 'State is already initialized.',
@@ -129,6 +141,8 @@ export const commonLanguage = {
 		InvalidAddress: 'This is not a valid Ethereum address. Check each character of the address.',
 		WrongNetwork: 'Your wallet is on a different network than this ecosystem. Change the network, then try again.',
 		WrongNetworkTitle: 'Wrong Network',
+		AccountChanged:
+			'The account in your wallet is not the account that the dashboard shows. Wait until the dashboard shows the new account, then try again.',
 		MustExceedZero: 'Amount must exceed zero.',
 		FailedFetchingAccountState: 'Failed fetching account state.',
 		FailsafeAmountExceeded: 'You can only lock-in 100 FLUX during Failsafe Period',

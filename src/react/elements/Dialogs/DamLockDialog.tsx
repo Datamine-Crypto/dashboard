@@ -21,85 +21,22 @@ import { useAppStore } from '@/react/utils/appStore';
 import { commonLanguage } from '@/app/state/commonLanguage';
 import { useShallow } from 'zustand/react/shallow';
 import { dispatch as appDispatch } from '@/react/utils/appStore';
-import MintingAddressOption, { MintingAddressOptionFeature } from '@/react/elements/Dialogs/MintingAddressOption';
+import MintingAddressOption from '@/react/elements/Dialogs/MintingAddressOption';
+import {
+	getMintingAddressOptions,
+	MintingAddressType,
+	startValidatorText,
+} from '@/react/elements/Dialogs/startValidatorOptions';
+import SmartAccountStartValidatorWarning from '@/smartAccountMigration/components/SmartAccountStartValidatorWarning';
 
-enum MintingAddressType {
-	/** The Automatic Recompounding smart contract mints and burns for the validator. */
-	AutomaticRecompounding = 'AutomaticRecompounding',
-	/** The validator owner mints. The owner can later delegate another address. */
-	DelegatedMinting = 'DelegatedMinting',
+/** The values of the Start Validator form. */
+interface StartValidatorForm {
+	/** Validator size, as the user entered it. */
+	amount: string;
+	minterType: MintingAddressType;
+	/** The minter address that the user entered. Only used for Delegated Minting. */
+	delegatedMinterAddress: string;
 }
-
-interface MintingAddressOptionDetails {
-	type: MintingAddressType;
-	title: string;
-	titleNote: string;
-	isTitleNoteHighlighted: boolean;
-	features: MintingAddressOptionFeature[];
-}
-
-interface MintingAddressOptionsParams {
-	lockableTokenShortName: string;
-	mintableTokenShortName: string;
-	isAutomaticRecompoundingAvailable: boolean;
-	isMintSettingsAvailable: boolean;
-}
-
-/**
- * Builds the list of minting address options for the current ecosystem.
- * Automatic Recompounding is only listed for ecosystems that have the recompounding smart contract.
- * The first option in the list is the default selection.
- */
-const getMintingAddressOptions = ({
-	lockableTokenShortName,
-	mintableTokenShortName,
-	isAutomaticRecompoundingAvailable,
-	isMintSettingsAvailable,
-}: MintingAddressOptionsParams): MintingAddressOptionDetails[] => {
-	const automaticRecompoundingOption: MintingAddressOptionDetails = {
-		type: MintingAddressType.AutomaticRecompounding,
-		title: 'Automatic Recompounding',
-		titleNote: '(Recommended)',
-		isTitleNoteHighlighted: true,
-		features: [
-			{ emoji: '🤖', text: `A smart contract mints your ${mintableTokenShortName} tokens for you. No manual minting.` },
-			{ emoji: '🔥', text: `Minted ${mintableTokenShortName} tokens are burned to your validator.` },
-			{
-				emoji: '📈',
-				text: `Each burn increases your burn multiplier, so you generate more ${mintableTokenShortName}.`,
-			},
-			{ emoji: '💸', text: `A share of each mint pays for the automated transaction.` },
-			{ emoji: '🔒', text: `The smart contract cannot unlock or move your ${lockableTokenShortName} tokens.` },
-			{
-				emoji: '⏸️',
-				text: `Pause at any time, without penalty, to mint ${mintableTokenShortName} to your own address.`,
-			},
-		],
-	};
-	const delegatedMinterFeature: MintingAddressOptionFeature = isMintSettingsAvailable
-		? {
-				emoji: '🤝',
-				text: `Your address is the minter by default. You can let another address mint for you in "Mint Settings".`,
-			}
-		: { emoji: '🤝', text: `Your address is the minter.` };
-	const delegatedMintingOption: MintingAddressOptionDetails = {
-		type: MintingAddressType.DelegatedMinting,
-		title: 'Delegated Minting',
-		titleNote: `(I want to mint my own ${mintableTokenShortName} tokens)`,
-		isTitleNoteHighlighted: false,
-		features: [
-			{ emoji: '👆', text: `You mint your ${mintableTokenShortName} tokens manually, when you choose.` },
-			{ emoji: '👛', text: `Minted tokens go to your wallet.` },
-			{ emoji: '⚖️', text: `You decide if you hold, sell or burn them.` },
-			{ emoji: '🚫', text: `Nothing is burned to your validator automatically.` },
-			delegatedMinterFeature,
-		],
-	};
-	if (isAutomaticRecompoundingAvailable) {
-		return [automaticRecompoundingOption, delegatedMintingOption];
-	}
-	return [delegatedMintingOption];
-};
 
 const DamLockDialog: React.FC = () => {
 	const { balances, selectedAddress, error, ecosystem } = useAppStore(
@@ -113,8 +50,7 @@ const DamLockDialog: React.FC = () => {
 
 	const total = formatBigInt(balances?.damToken ?? null);
 
-	const { lockableTokenShortName, mintableTokenShortName, gameHodlClickerAddress, batchMinterAddress } =
-		getEcosystemConfig(ecosystem);
+	const { lockableTokenShortName, mintableTokenShortName, gameHodlClickerAddress } = getEcosystemConfig(ecosystem);
 
 	// Memoized so each option gets a stable feature list (MintingAddressOption is a React.memo component)
 	const mintingAddressOptions = React.useMemo(
@@ -123,35 +59,60 @@ const DamLockDialog: React.FC = () => {
 				lockableTokenShortName,
 				mintableTokenShortName,
 				isAutomaticRecompoundingAvailable: !!gameHodlClickerAddress,
-				isMintSettingsAvailable: !!batchMinterAddress,
 			}),
-		[lockableTokenShortName, mintableTokenShortName, gameHodlClickerAddress, batchMinterAddress]
+		[lockableTokenShortName, mintableTokenShortName, gameHodlClickerAddress]
 	);
 
-	const [amount, setAmount] = React.useState(total);
-	const [minterType, setMinterType] = React.useState(mintingAddressOptions[0].type);
+	// One small form object. The dialog is mounted again each time it opens, so the form starts new.
+	const [form, setForm] = React.useState<StartValidatorForm>({
+		amount: total,
+		minterType: mintingAddressOptions[0].type,
+		delegatedMinterAddress: '',
+	});
+	const updateForm = (formChanges: Partial<StartValidatorForm>) => {
+		setForm((currentForm) => ({ ...currentForm, ...formChanges }));
+	};
 
 	if (!balances || !selectedAddress) {
 		return null;
 	}
 
+	const isDelegatedMinting = form.minterType === MintingAddressType.DelegatedMinting;
+	// The address error belongs to the minter address field. All other errors belong to the amount field.
+	const isMinterAddressError = error === commonLanguage.errors.InvalidAddress;
+
+	/**
+	 * Changes the minter (the option or the entered address). An address error is for the old
+	 * minter, so it is removed. If not, it would stay on the screen for an option that has no address field.
+	 */
+	const updateMinter = (minterChanges: Pick<Partial<StartValidatorForm>, 'minterType' | 'delegatedMinterAddress'>) => {
+		if (isMinterAddressError) {
+			appDispatch({ type: commonLanguage.commands.Dialog.DismissError });
+		}
+		updateForm(minterChanges);
+	};
+
 	/**
 	 * Finds the address that is allowed to mint for this validator.
 	 * Automatic Recompounding uses the recompounding smart contract.
-	 * Delegated Minting uses the batch minter (it supports Smart Accounts) or the selected address.
+	 * Self Minting uses the connected address. Delegated Minting uses the entered address
+	 * (`handleCommand.ts` checks it with `getValidAddress` before the transaction starts).
 	 */
 	const getMinterAddress = () => {
-		if (minterType === MintingAddressType.AutomaticRecompounding && gameHodlClickerAddress) {
+		if (form.minterType === MintingAddressType.AutomaticRecompounding && gameHodlClickerAddress) {
 			return gameHodlClickerAddress;
 		}
-		return batchMinterAddress ?? selectedAddress;
+		if (isDelegatedMinting) {
+			return form.delegatedMinterAddress;
+		}
+		return selectedAddress;
 	};
 	const onSubmit = async (e: React.FormEvent) => {
 		e.preventDefault();
 		appDispatch({
 			type: commonLanguage.commands.Flux.LockInDamTokens,
 			payload: {
-				amount,
+				amount: form.amount,
 				minterAddress: getMinterAddress(),
 			},
 		});
@@ -175,11 +136,37 @@ const DamLockDialog: React.FC = () => {
 			/>
 		));
 	};
+	/** The minter address field. It shows only for Delegated Minting. */
+	const getDelegatedMinterAddressField = () => {
+		if (!isDelegatedMinting) {
+			return null;
+		}
+		return (
+			<Box
+				sx={{
+					my: 1,
+				}}
+			>
+				<TextField
+					id="delegatedMinterAddress"
+					label={startValidatorText.getDelegatedMinterAddressLabel(mintableTokenShortName)}
+					type="text"
+					variant="outlined"
+					value={form.delegatedMinterAddress}
+					onChange={(event) => updateMinter({ delegatedMinterAddress: event.target.value })}
+					error={isMinterAddressError}
+					helperText={isMinterAddressError ? error : startValidatorText.delegatedMinterAddressHelp}
+					fullWidth
+				/>
+			</Box>
+		);
+	};
 	return (
 		<Dialog open={true} onClose={onClose} aria-labelledby="form-dialog-title">
 			<form onSubmit={onSubmit}>
 				<DialogTitle id="form-dialog-title">Start {mintableTokenShortName} Validator</DialogTitle>
 				<DialogContent>
+					<SmartAccountStartValidatorWarning />
 					<Box>
 						From Address:{' '}
 						<Box
@@ -234,10 +221,10 @@ const DamLockDialog: React.FC = () => {
 							label={`Validator Size (${lockableTokenShortName}) Tokens)`}
 							type="text"
 							variant="outlined"
-							value={amount}
-							onChange={(e) => setAmount(e.target.value)}
-							error={!!error}
-							helperText={error}
+							value={form.amount}
+							onChange={(event) => updateForm({ amount: event.target.value })}
+							error={!!error && !isMinterAddressError}
+							helperText={isMinterAddressError ? null : error}
 							fullWidth
 						/>
 					</Box>
@@ -247,17 +234,18 @@ const DamLockDialog: React.FC = () => {
 						}}
 					>
 						<FormControl component="fieldset">
-							<FormLabel component="legend">Minting Address</FormLabel>
+							<FormLabel component="legend">{startValidatorText.mintingAddressGroupLabel}</FormLabel>
 							<RadioGroup
-								aria-label="Minting Address"
+								aria-label={startValidatorText.mintingAddressGroupLabel}
 								name="mintingAddressType"
-								value={minterType}
-								onChange={(event) => setMinterType(event.target.value as MintingAddressType)}
+								value={form.minterType}
+								onChange={(event) => updateMinter({ minterType: event.target.value as MintingAddressType })}
 							>
 								{getMintingAddressOptionElements()}
 							</RadioGroup>
 						</FormControl>
 					</Box>
+					{getDelegatedMinterAddressField()}
 					<Box
 						sx={{
 							mt: 2,

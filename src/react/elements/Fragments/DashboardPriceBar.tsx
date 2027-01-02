@@ -13,7 +13,8 @@ import lockquidityLogo from '@/react/svgs/lockquidity.svg';
 import damLogo from '@/react/svgs/logo.svg';
 import { dispatch as appDispatch, useAppStore } from '@/react/utils/appStore';
 import { appPalette } from '@/theme/appTheme';
-import { getPriceToggle } from '@/utils/mathHelpers';
+import { getUsdAmount } from '@/utils/mathHelpers';
+import { usdFormatter } from '@/currency/helpers/currencyFormat';
 
 /** Width and height of the token and network logos in px. */
 const LOGO_SIZE_PX = 24;
@@ -61,9 +62,9 @@ interface TokenPrice {
 }
 
 /**
- * The row at the top of the Liquidity Dashboard: the USD prices of the mintable token, the
+ * The row at the top of the Liquidity Dashboard: the prices of the mintable token, the
  * lockable token and ETH on the left, the ecosystem dropdown on the right. It stays above all
- * dashboard cards.
+ * dashboard cards. The prices are in USD.
  */
 const DashboardPriceBar: React.FC = () => {
 	const { balances, ecosystem, connectionMethod, isAccountLoaded } = useAppStore(
@@ -106,13 +107,7 @@ const DashboardPriceBar: React.FC = () => {
 	];
 
 	const getTokenPrice = ({ token, shortName, logo, decimals }: TokenPrice) => {
-		const priceText = getPriceToggle({
-			value: ONE_TOKEN,
-			inputToken: token,
-			outputToken: Token.USDC,
-			balances,
-			round: decimals,
-		});
+		const priceText = usdFormatter.format(getUsdAmount(ONE_TOKEN, token, balances), decimals);
 		return (
 			<Grid key={token}>
 				<Box className={classes.price}>
@@ -120,7 +115,7 @@ const DashboardPriceBar: React.FC = () => {
 					<Typography component="div" variant="body2" color="textSecondary" sx={{ display: 'inline' }}>
 						{shortName}:
 					</Typography>{' '}
-					${priceText}
+					{priceText}
 				</Box>
 			</Grid>
 		);

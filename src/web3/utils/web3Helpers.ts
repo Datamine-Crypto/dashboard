@@ -56,6 +56,19 @@ export interface UnlockParams {
 }
 
 /**
+ * Parameters for setting the implementer of an interface for an account in the ERC-1820 registry.
+ */
+export interface SetInterfaceImplementerParams {
+	/** The account that gets the implementer. The registry accepts only the account or its manager as sender. */
+	account: string;
+	/** Hash of the interface name, for example `keccak256("ERC777TokensRecipient")`. */
+	interfaceHash: string;
+	/** The smart contract that implements the interface for the account. */
+	implementer: string;
+	from: string;
+}
+
+/**
  * Parameters for burning tokens within the Datamine Market contract.
  */
 export interface MarketBurnTokensParams {
@@ -660,6 +673,29 @@ export const withWeb3 = (contract: GenericContract | null | undefined) => {
 		}
 	};
 
+	const setInterfaceImplementer = async ({
+		account,
+		interfaceHash,
+		implementer,
+		from,
+	}: SetInterfaceImplementerParams) => {
+		try {
+			await contract.simulate.setInterfaceImplementer([account, interfaceHash, implementer], {
+				account: from as Address,
+			});
+
+			const fees = await getGasFees(publicClient);
+			const hash = await contract.write.setInterfaceImplementer([account, interfaceHash, implementer], {
+				account: from as Address,
+				...fees,
+			});
+
+			return await waitForReceipt(hash);
+		} catch (err) {
+			rethrowWeb3Error(err);
+		}
+	};
+
 	return {
 		getBalanceOf,
 		authorizeOperator,
@@ -684,6 +720,7 @@ export const withWeb3 = (contract: GenericContract | null | undefined) => {
 		setPaused,
 		batchNormalMintTo,
 		normalMintToAddress,
+		setInterfaceImplementer,
 	};
 };
 

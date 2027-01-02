@@ -7,13 +7,14 @@ import {
 	BURN_RATIO_DECIMALS,
 	BurnSimulationInputs,
 	bigIntToChartNumber,
-	formatUsdValue,
 	getBurnRatio,
 	getBurnRatioForMaxMultiplier,
 	getFormattedMultiplier,
 	getSimulatedBurnMultiplier,
 	formatBurnRatioValue,
+	getUsdAmount,
 } from '@/utils/mathHelpers';
+import { usdFormatter } from '@/currency/helpers/currencyFormat';
 import { appPalette, chartColors } from '@/theme/appTheme';
 import LightTooltip from '@/react/elements/LightTooltip';
 import { useShallow } from 'zustand/react/shallow';
@@ -110,7 +111,7 @@ const BurnRatioChart: React.FC<BurnRatioChartProps> = ({ extraLegendItems = [] }
 		const { extraBurn } = getSimulatedBurnMultiplier(displayedRatio, simulationInputs);
 		// Whole tokens to 18-decimal bigint, via 6 decimals to stay inside float precision
 		const extraBurnAmount = BigInt(Math.round(extraBurn * 1e6)) * 10n ** 12n;
-		return `Burn ${formatUsdValue(extraBurnAmount, Token.Mintable, balances)} more`;
+		return `Burn ${usdFormatter.format(getUsdAmount(extraBurnAmount, Token.Mintable, balances))} more`;
 	};
 
 	const getLegendItem = (swatch: ReactNode, name: ReactNode, label: ReactNode) => {

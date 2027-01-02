@@ -143,6 +143,8 @@ export enum DialogType {
 	GameSettings = 'GAME_SETTINGS',
 	/** Dialog for pausing or resuming GameFi games */
 	PauseResumeGame = 'PAUSE_RESUME_GAME',
+	/** Dialog that explains the smart account migration and starts it. See `src/smartAccountMigration/`. */
+	SmartAccountMigration = 'SMART_ACCOUNT_MIGRATION',
 }
 
 export enum Game {

@@ -85,6 +85,10 @@ export interface LiveEvent {
 	blockNumber: number;
 	/** True when the change occurred between two visits. */
 	isWhileAway: boolean;
+	/**
+	 * The texts are saved in the browser. A money amount in them is a USD placeholder
+	 * (`getUsdAmountPlaceholder`), not a formatted amount. `LiveEventItem` formats it.
+	 */
 	title: string;
 	detail: string;
 }

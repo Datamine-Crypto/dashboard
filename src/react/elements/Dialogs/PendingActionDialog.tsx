@@ -22,6 +22,7 @@ import { theme as datamineTheme } from '@/react/utils/theme';
 
 import { tss } from 'tss-react/mui';
 import { appPalette } from '@/theme/appTheme';
+import { smartAccountMigrationConfig } from '@/smartAccountMigration/smartAccountMigration.config';
 interface Params {
 	open: boolean;
 	connectionMethod: ConnectionMethod;
@@ -130,6 +131,11 @@ const PendingActionDialog: React.FC<Params> = React.memo(function PendingActionD
 					return {
 						title: 'Awaiting Validator Stop Confirmation',
 						message: getConfirmationMessage('Validator Stopping'),
+					};
+				case commonLanguage.queries.SmartAccount.GetMigrateResponse:
+					return {
+						title: smartAccountMigrationConfig.text.pendingDialogTitle,
+						message: getConfirmationMessage(smartAccountMigrationConfig.text.pendingDialogTransactionName),
 					};
 			}
 		}
