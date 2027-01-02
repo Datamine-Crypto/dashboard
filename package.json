@@ -29,7 +29,7 @@
 	"dependencies": {
 		"@emotion/react": "^11.14.0",
 		"@emotion/styled": "^11.14.1",
-		"@fontsource-variable/roboto": "^5.3.1",
+		"@fontsource-variable/roboto": "^6.0.0",
 		"@metamask/detect-provider": "^2.0.0",
 		"@mui/icons-material": "^9.6.0",
 		"@mui/material": "^9.6.0",
@@ -103,9 +103,12 @@
 		"prettier": "^3.10.3",
 		"typescript": "^6.0.3",
 		"typescript-eslint": "^8.77.0",
-		"vite": "^8.4.5",
+		"vite": "^8.4.6",
 		"vite-bundle-visualizer": "^1.2.1",
 		"vite-plugin-mkcert": "^2.1.0"
 	},
-	"packageManager": "yarn@4.17.0+sha512.c2957de2f9025ab14d63b24d0d8be1f1655810e22c341042c27f7ecd017b180ec12db73d69ac366d71b304ef9f069349ce462de96f04f8f1da317f4f762c95ae"
+	"packageManager": "yarn@4.17.0+sha512.c2957de2f9025ab14d63b24d0d8be1f1655810e22c341042c27f7ecd017b180ec12db73d69ac366d71b304ef9f069349ce462de96f04f8f1da317f4f762c95ae",
+	"resolutions": {
+		"viem/ws": "8.23.4"
+	}
 }
