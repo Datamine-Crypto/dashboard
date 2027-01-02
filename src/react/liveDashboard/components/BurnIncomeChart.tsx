@@ -3,9 +3,10 @@ import { alpha } from '@mui/material/styles';
 import React from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { getEcosystemConfig } from '@/app/configs/config';
+import { usdFormatter } from '@/currency/helpers/currencyFormat';
 import { getBurnCost, getYearlyIncomeUsd } from '@/react/liveDashboard/helpers/burnIncome';
 import { getAxisTicks } from '@/react/liveDashboard/helpers/chartAxis';
-import { formatMultiplier, formatUsd, formatUsdAuto } from '@/react/liveDashboard/helpers/formatting';
+import { formatMultiplier } from '@/react/liveDashboard/helpers/formatting';
 import { selectActiveSnapshot, useLiveDashboardStore } from '@/react/liveDashboard/liveDashboardStore';
 import { useAppStore } from '@/react/utils/appStore';
 import { appPalette, chartColors } from '@/theme/appTheme';
@@ -65,6 +66,8 @@ interface ChartValue {
  * plot or the slider to select a multiplier. The values below the plot then show the yearly income
  * at that multiplier and the cost of the burn that gives it. A multiplier below the current one
  * can also be selected: it shows the income that the validator loses if its multiplier decreases.
+ *
+ * All amounts are in USD.
  */
 const BurnIncomeChart: React.FC = () => {
 	const { addressDetails, addressLock, ecosystem } = useAppStore(
@@ -174,11 +177,11 @@ const BurnIncomeChart: React.FC = () => {
 			/>
 		);
 	};
-	const getIncomeGridline = (tickIncomeUsd: number) => {
-		const tickY = toViewBox(getYPercent(tickIncomeUsd));
+	const getIncomeGridline = (tickIncome: number) => {
+		const tickY = toViewBox(getYPercent(tickIncome));
 		return (
 			<line
-				key={tickIncomeUsd}
+				key={tickIncome}
 				x1={0}
 				y1={tickY}
 				x2={VIEW_BOX_SIZE}
@@ -189,17 +192,17 @@ const BurnIncomeChart: React.FC = () => {
 			/>
 		);
 	};
-	const getIncomeAxisLabel = (tickIncomeUsd: number) => {
+	const getIncomeAxisLabel = (tickIncome: number) => {
 		return (
 			<Typography
-				key={tickIncomeUsd}
+				key={tickIncome}
 				component="div"
 				color="textSecondary"
 				variant="caption"
 				sx={{
 					position: 'absolute',
 					right: '100%',
-					top: `${getYPercent(tickIncomeUsd)}%`,
+					top: `${getYPercent(tickIncome)}%`,
 					pr: `${Y_AXIS_LABEL_GAP_PX}px`,
 					transform: 'translateY(-50%)',
 					whiteSpace: 'nowrap',
@@ -207,14 +210,14 @@ const BurnIncomeChart: React.FC = () => {
 					pointerEvents: 'none',
 				}}
 			>
-				{formatUsd(tickIncomeUsd, incomeTicks.decimals)}
+				{usdFormatter.format(tickIncome, incomeTicks.decimals)}
 			</Typography>
 		);
 	};
 	const getBurnCostText = () => {
 		switch (burnCost.status) {
 			case BurnTargetStatus.BurnRequired:
-				return formatUsdAuto(burnCost.costUsd);
+				return usdFormatter.formatAuto(burnCost.costUsd);
 			case BurnTargetStatus.AlreadyReached:
 				return isBelowCurrentMultiplier ? 'No burn necessary (below your multiplier now)' : 'No burn necessary';
 			case BurnTargetStatus.NotReachable:
@@ -228,17 +231,17 @@ const BurnIncomeChart: React.FC = () => {
 	const chartValues: ChartValue[] = [
 		{
 			label: `Now, at ${formatMultiplier(currentMultiplier)}`,
-			value: `${formatUsdAuto(currentIncomeUsd)} each year`,
+			value: `${usdFormatter.formatAuto(currentIncomeUsd)} each year`,
 			swatchColor: chartColors.primary,
 		},
 		{
 			label: `With ${formatMultiplier(displayedMultiplier)}`,
 			value: (
 				<>
-					{formatUsdAuto(displayedIncomeUsd)} each year{' '}
+					{usdFormatter.formatAuto(displayedIncomeUsd)} each year{' '}
 					<Typography component="span" color="textSecondary" variant="body2">
 						({incomeChangeSign}
-						{formatUsdAuto(Math.abs(incomeChangeUsd))})
+						{usdFormatter.formatAuto(Math.abs(incomeChangeUsd))})
 					</Typography>
 				</>
 			),
@@ -279,7 +282,7 @@ const BurnIncomeChart: React.FC = () => {
 	return (
 		<Box sx={{ mt: 3 }}>
 			<Typography component="div" color="textSecondary" variant="body2">
-				Yearly income (USD) by burn multiplier. Drag to see the cost.
+				Yearly income ({usdFormatter.currencyCode}) by burn multiplier. Drag to see the cost.
 			</Typography>
 			{/* The left space holds the y axis labels. The plot, the slider and the x labels share one width. */}
 			<Box sx={{ pl: `${Y_AXIS_WIDTH_PX}px`, pr: `${PLOT_RIGHT_SPACE_PX}px`, mt: 1.5 }}>

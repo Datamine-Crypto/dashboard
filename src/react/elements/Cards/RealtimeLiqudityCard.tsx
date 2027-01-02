@@ -6,12 +6,18 @@ import { useAppStore } from '@/react/utils/appStore';
 import { getEcosystemConfig } from '@/app/configs/config';
 import { Layer, LiquidityPoolType } from '@/app/configs/config.common';
 import { Token } from '@/app/interfaces';
-import { bigIntToChartNumber, formatBigInt, formatUsdValue, getPriceToggle } from '@/utils/mathHelpers';
+import { bigIntToChartNumber, formatBigInt, getUsdAmount } from '@/utils/mathHelpers';
+import { usdFormatter } from '@/currency/helpers/currencyFormat';
 import DonutChart from '@/react/elements/Charts/DonutChart';
 import ExploreLiquidityPools, { LiquidityPoolButtonType } from '@/react/elements/Fragments/ExploreLiquidityPools';
 import LightTooltip from '@/react/elements/LightTooltip';
 import { chartColors } from '@/theme/appTheme';
 import { useShallow } from 'zustand/react/shallow';
+
+/** One token in its smallest unit (18 decimals). The page title shows the price of one token. */
+const ONE_TOKEN = 10n ** 18n;
+/** Decimals of the lockable token price in the page title. The mintable token decimals come from the ecosystem config. */
+const LOCKABLE_TOKEN_PRICE_DECIMALS = 4;
 
 /** Clamps a token amount at zero, so a slice can never go negative. */
 const atLeastZero = (amount: bigint) => (amount > 0n ? amount : 0n);
@@ -39,9 +45,18 @@ const RealtimeLiqudityCard: React.FC = () => {
 	const availableDamLiquidity = uniswapDamTokenReserves.dam + uniswapDamFluxTokenReserves.dam;
 	const availableFluxLiquidity = uniswapFluxTokenReserves.flux + uniswapDamFluxTokenReserves.flux;
 
-	const shortDamPrice = `${getPriceToggle({ value: 1n * 10n ** 18n, inputToken: Token.Lockable, outputToken: Token.USDC, balances, round: 4 })}`;
-	const shortFluxPrice = `${getPriceToggle({ value: 1n * 10n ** 18n, inputToken: Token.Mintable, outputToken: Token.USDC, balances, round: config.mintableTokenPriceDecimals })}`;
-	document.title = `${mintableTokenShortName}: $${shortFluxPrice} ${lockableTokenShortName}: $${shortDamPrice}`;
+	const shortDamPrice = usdFormatter.format(
+		getUsdAmount(ONE_TOKEN, Token.Lockable, balances),
+		LOCKABLE_TOKEN_PRICE_DECIMALS
+	);
+	const shortFluxPrice = usdFormatter.format(
+		getUsdAmount(ONE_TOKEN, Token.Mintable, balances),
+		config.mintableTokenPriceDecimals
+	);
+	document.title = `${mintableTokenShortName}: ${shortFluxPrice} ${lockableTokenShortName}: ${shortDamPrice}`;
+	/** Formats the value of a token amount with no decimals, for example "$55,501". */
+	const formatWholeValue = (tokenAmount: bigint, token: Token) =>
+		usdFormatter.formatWhole(getUsdAmount(tokenAmount, token, balances));
 
 	const getLiquidityLabel = () => `Available liquidity (${poolName})`;
 
@@ -58,27 +73,27 @@ const RealtimeLiqudityCard: React.FC = () => {
 		return (
 			<DonutChart
 				title={`${mintableTokenShortName} Realtime Market Cap:`}
-				centerValue={formatUsdValue(fluxTotalSupply, Token.Mintable, balances, true)}
+				centerValue={formatWholeValue(fluxTotalSupply, Token.Mintable)}
 				centerLabel="Market cap"
 				segments={[
 					{
 						label: getLiquidityLabel(),
 						value: bigIntToChartNumber(availableFluxLiquidity),
-						valueLabel: formatUsdValue(availableFluxLiquidity, Token.Mintable, balances, true),
+						valueLabel: formatWholeValue(availableFluxLiquidity, Token.Mintable),
 						tooltip: getTokenAmount(availableFluxLiquidity),
 						color: chartColors.secondary,
 					},
 					{
 						label: 'Circulating supply',
 						value: bigIntToChartNumber(restOfSupply),
-						valueLabel: formatUsdValue(restOfSupply, Token.Mintable, balances, true),
+						valueLabel: formatWholeValue(restOfSupply, Token.Mintable),
 						tooltip: getTokenAmount(restOfSupply),
 						color: chartColors.rest,
 					},
 					{
 						label: 'Burned',
 						value: bigIntToChartNumber(globalBurnedAmount),
-						valueLabel: formatUsdValue(globalBurnedAmount, Token.Mintable, balances, true),
+						valueLabel: formatWholeValue(globalBurnedAmount, Token.Mintable),
 						tooltip: getTokenAmount(globalBurnedAmount),
 						color: chartColors.burned,
 					},
@@ -100,27 +115,27 @@ const RealtimeLiqudityCard: React.FC = () => {
 		return (
 			<DonutChart
 				title={`${lockableTokenShortName} Realtime Market Cap${layer === Layer.Layer2 ? ' (on L2)' : ''}:`}
-				centerValue={formatUsdValue(damTotalSupply, Token.Lockable, balances, true)}
+				centerValue={formatWholeValue(damTotalSupply, Token.Lockable)}
 				centerLabel="Market cap"
 				segments={[
 					{
 						label: getLiquidityLabel(),
 						value: bigIntToChartNumber(availableDamLiquidity),
-						valueLabel: formatUsdValue(availableDamLiquidity, Token.Lockable, balances, true),
+						valueLabel: formatWholeValue(availableDamLiquidity, Token.Lockable),
 						tooltip: getTokenAmount(availableDamLiquidity),
 						color: chartColors.secondary,
 					},
 					{
 						label: 'Circulating supply',
 						value: bigIntToChartNumber(otherCirculating),
-						valueLabel: formatUsdValue(otherCirculating, Token.Lockable, balances, true),
+						valueLabel: formatWholeValue(otherCirculating, Token.Lockable),
 						tooltip: getTokenAmount(otherCirculating),
 						color: chartColors.rest,
 					},
 					{
 						label: 'Powering validators',
 						value: bigIntToChartNumber(globalLockedAmount),
-						valueLabel: formatUsdValue(globalLockedAmount, Token.Lockable, balances, true),
+						valueLabel: formatWholeValue(globalLockedAmount, Token.Lockable),
 						tooltip: getTokenAmount(globalLockedAmount),
 						color: chartColors.primary,
 					},

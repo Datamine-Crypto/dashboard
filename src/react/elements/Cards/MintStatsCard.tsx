@@ -10,6 +10,7 @@ import {
 } from '@/utils/mathHelpers';
 
 import Big from 'big.js';
+import { usdFormatter } from '@/currency/helpers/currencyFormat';
 import { getEcosystemConfig } from '@/app/configs/config';
 import { Ecosystem } from '@/app/configs/config.common';
 import ProgressBar from '@/react/elements/Charts/ProgressBar';
@@ -94,7 +95,7 @@ const MintStatsCard: React.FC = () => {
 			) : (
 				`${mintableTokenShortName} to Burn For ${maxBurnMultiplier}x MAX Bonus`
 			),
-			label: maxBurn.fluxRequiredToBurnInUsdc,
+			label: usdFormatter.format(maxBurn.fluxRequiredToBurnUsd),
 			tooltip: `${maxBurn.fluxRequiredToBurn} ${mintableTokenShortName}`,
 		};
 
@@ -114,7 +115,7 @@ const MintStatsCard: React.FC = () => {
 			{
 				key: 'average',
 				name: `${mintableTokenShortName} to Burn For Average Bonus (${ecosystem === Ecosystem.Lockquidity ? 1 : 2}X)`,
-				label: averageBurn.fluxRequiredToBurnInUsdc,
+				label: usdFormatter.format(averageBurn.fluxRequiredToBurnUsd),
 				tooltip: `${averageBurn.fluxRequiredToBurn} ${mintableTokenShortName}`,
 			},
 			maxBurnItem,

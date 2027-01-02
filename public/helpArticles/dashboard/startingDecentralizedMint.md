@@ -30,7 +30,8 @@ To continue, enter how many DAM tokens you wish to use for your validator. You c
 
 Select a Minting Address option:
 
-- **Delegated Minting (I want to mint my own tokens):** You mint your FLUX/ArbiFLUX/LOCK tokens manually, when you choose. The minted tokens go to your wallet. Your address is the minter by default. After you start your validator, you can let another address (e.g. your friend's wallet) mint for you in "Mint Settings".
+- **Self Minting (I want to mint my own tokens):** You mint your FLUX/ArbiFLUX/LOCK tokens manually, when you choose. The minted tokens go to your wallet, or to an address that you select for each mint. Your address is the minter.
+- **Delegated Minting (Another address mints for me):** You enter the minter address (e.g. your hot wallet, while your validator address stays in cold storage). Only this address can mint the tokens of your validator. Your validator address cannot mint. The minter can send the minted tokens to any address, also to its own, so use an address that you control or trust. The minter cannot unlock or move your locked tokens. To change the minter, you must stop your validator and start it again. The stop loses all unminted tokens and the time bonus. Check each character of the minter address before you continue.
 - **Automatic Recompounding (LOCK only, recommended):** A smart contract mints your LOCK tokens for you and burns them to your validator. Each burn increases your burn multiplier, so your validator generates more LOCK over time. A share of each mint pays for the automated transaction. The smart contract cannot unlock or move your ArbiFLUX tokens. You can pause Automatic Recompounding at any time, without penalty, to mint LOCK to your own address.
 
 Please follow directions in MetaMask window to confirm the mint starting transaction. We recommend selecting GAS FEE to FAST to ensure your transactions process quickly. You can select Fast after pressing "EDIT" under Gas Fee.

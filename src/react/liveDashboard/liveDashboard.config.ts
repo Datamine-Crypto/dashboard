@@ -44,10 +44,10 @@ export const liveDashboardConfig = {
 	ticker: {
 		/** How often the growing numbers are redrawn. */
 		redrawIntervalMs: 100,
-		/** Decimals of the growing USD amount. More decimals are used when the gain per second is small. */
-		minUsdDecimals: 2,
-		maxUsdDecimals: 10,
-		/** The last digit of the growing USD amount changes at least one time in this number of seconds. */
+		/** Decimals of the growing money amount. More decimals are used when the gain per second is small. */
+		minMoneyDecimals: 2,
+		maxMoneyDecimals: 10,
+		/** The last digit of the growing money amount changes at least one time in this number of seconds. */
 		lastDigitMaxChangeSeconds: 3,
 	},
 
@@ -86,8 +86,12 @@ export const liveDashboardConfig = {
 	storage: {
 		/** localStorage key of the persisted live dashboard state. */
 		key: 'liveDashboard',
-		/** Version 2: event texts show USD only. Events of an older version are removed on load. */
-		version: 2,
+		/**
+		 * Version 3: event texts keep money amounts as USD placeholders
+		 * (`src/currency/helpers/currencyText.ts`), which are formatted when an event shows.
+		 * Events of an older version are removed on load.
+		 */
+		version: 3,
 	},
 
 	milestones: {

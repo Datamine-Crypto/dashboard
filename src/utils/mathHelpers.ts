@@ -2,6 +2,7 @@ import Big from 'big.js';
 
 import dayjs from 'dayjs';
 import { getEcosystemConfig as getConfig, getEcosystemConfig } from '@/app/configs/config';
+import { currencyConfig } from '@/currency/currency.config';
 import { Ecosystem } from '@/app/configs/config.common';
 import { FluxAddressDetails, FluxAddressLock, Token } from '@/app/interfaces';
 import { Balances } from '@/app/interfaces';
@@ -65,17 +66,24 @@ export const getPriceToggle = ({ value, inputToken, outputToken, balances, round
 };
 
 /**
- * Formats a token amount as a USD value with a `$` prefix and 2 decimals (e.g., "$55,501.52").
- * @param {bigint} value - The token amount.
+ * Gets the USD value of a token amount as a number, at the current price.
+ * Format it with `usdFormatter` (`src/currency/`). Do not show it with a `$` prefix.
+ * @param {bigint} value - The token amount in its smallest unit (18 decimals).
  * @param {Token} inputToken - The token the amount is in.
  * @param {Balances} balances - Current balances and reserves, used for price lookups.
- * @param {boolean} [wholeDollars=false] - If true, drops the cents (rounds down), e.g. "$55,501".
- * @returns {string} The formatted USD value.
+ * @returns {number} The USD value. `NaN` while the prices are not loaded (the formatter shows a loading text).
  */
-export const formatUsdValue = (value: bigint, inputToken: Token, balances: Balances, wholeDollars = false) => {
-	const usdValue = getPriceToggle({ value, inputToken, outputToken: Token.USDC, balances, round: 2 });
-	return `$${wholeDollars ? usdValue.split('.')[0] : usdValue}`;
-};
+export const getUsdAmount = (value: bigint, inputToken: Token, balances: Balances): number =>
+	parseFloat(
+		getPriceToggle({
+			value,
+			inputToken,
+			outputToken: Token.USDC,
+			balances,
+			round: currencyConfig.usdAmountPrecision,
+			removeCommas: true,
+		})
+	);
 
 /**
  * Formats a Big.js numeric value into a price string based on input and output tokens and current balances.
@@ -513,7 +521,7 @@ export const numberWithCommas = (numberToFormat: string) => {
  * @param {Balances} params.balances - The current token balances of the user.
  * @param {Ecosystem} params.ecosystem - The current blockchain ecosystem.
  * @param {Big} [params.targetMultiplier=new Big('9')] - The desired target multiplier (defaulting to 9).
- * @returns {object} An object containing the required FLUX to burn (formatted and raw), its USD equivalent, and a boolean indicating if the target is reached.
+ * @returns {object} An object containing the required FLUX to burn (formatted and raw), its USD value as a number, and a boolean indicating if the target is reached.
  */
 export const getRequiredFluxToBurn = ({
 	addressDetails,
@@ -579,12 +587,13 @@ export const getRequiredFluxToBurn = ({
 
 	const fluxRequiredToBurn = formatBigInt(fluxRequiredBigInt, true, 18, mintableTokenPriceDecimals);
 
-	const fluxRequiredToBurnInUsdc = formatUsdValue(fluxRequiredBigInt, Token.Mintable, balances);
+	// A number in USD. The caller formats it with the currency formatter (`src/currency/`).
+	const fluxRequiredToBurnUsd = getUsdAmount(fluxRequiredBigInt, Token.Mintable, balances);
 
 	return {
 		fluxRequiredToBurn,
 		fluxRequiredToBurnRaw: fluxRequired.abs(),
-		fluxRequiredToBurnInUsdc,
+		fluxRequiredToBurnUsd,
 		isTargetReached,
 	};
 };

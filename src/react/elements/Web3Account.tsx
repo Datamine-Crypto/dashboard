@@ -9,6 +9,9 @@ import CallToActionCard from '@/react/elements/Cards/CallToActionCard';
 import { tss } from 'tss-react/mui';
 // Configuration for the current ecosystem
 import { getEcosystemConfig } from '@/app/configs/config';
+// Each card is in its own error boundary: an exception in one card hides only that card
+import { appErrorsConfig } from '@/errors/appErrors/appErrors.config';
+import ErrorBoundary from '@/errors/appErrors/components/ErrorBoundary';
 // Ecosystem enum for type safety
 
 // Account balances card component
@@ -21,6 +24,8 @@ import RealtimeLiqudityCard from '@/react/elements/Cards/RealtimeLiqudityCard';
 import DashboardPriceBar from '@/react/elements/Fragments/DashboardPriceBar';
 // Records a snapshot of the dashboard each block. The live content of the Liquidity Dashboard card uses it
 import { useLiveDashboardRecorder } from '@/react/liveDashboard/hooks/useLiveDashboardRecorder';
+// Notice with the "Migrate" button for a smart account that cannot receive ERC-777 tokens. It shows only when necessary
+import SmartAccountMigrationNotice from '@/smartAccountMigration/components/SmartAccountMigrationNotice';
 import { useShallow } from 'zustand/react/shallow';
 
 /**
@@ -38,6 +43,8 @@ import { useShallow } from 'zustand/react/shallow';
  * Styles for the Web3Account component, specifically for the cards container.
  * It defines typography and color styles for primary and secondary list item text.
  */
+const { sectionNames } = appErrorsConfig;
+
 const useStyles = tss.create(({ theme }) => ({
 	cardsContainer: {
 		'& .MuiListItemText-primary': {
@@ -77,7 +84,9 @@ const Web3Account: React.FC = () => {
 					my: 3,
 				}}
 			>
-				<RealtimeLiqudityCard />
+				<ErrorBoundary sectionName={sectionNames.realtimeLiquidity} resetKey={ecosystem}>
+					<RealtimeLiqudityCard />
+				</ErrorBoundary>
 			</Box>
 		);
 	};
@@ -90,14 +99,21 @@ const Web3Account: React.FC = () => {
 					mb: 1.5,
 				}}
 			>
-				<DashboardPriceBar />
+				<ErrorBoundary sectionName={sectionNames.priceBar} resetKey={ecosystem}>
+					<DashboardPriceBar />
+				</ErrorBoundary>
 			</Box>
+			<ErrorBoundary sectionName={sectionNames.smartAccountNotice} resetKey={ecosystem}>
+				<SmartAccountMigrationNotice />
+			</ErrorBoundary>
 			<Box
 				sx={{
 					mb: 3,
 				}}
 			>
-				<CallToActionCard />
+				<ErrorBoundary sectionName={sectionNames.liquidityDashboard} resetKey={ecosystem}>
+					<CallToActionCard />
+				</ErrorBoundary>
 			</Box>
 			<Box className={classes.cardsContainer}>
 				{getRealtimeLiqudityCard()}
@@ -106,14 +122,18 @@ const Web3Account: React.FC = () => {
 						my: 3,
 					}}
 				>
-					<MintStatsCard />
+					<ErrorBoundary sectionName={sectionNames.mintStats} resetKey={ecosystem}>
+						<MintStatsCard />
+					</ErrorBoundary>
 				</Box>
 				<Box
 					sx={{
 						my: 3,
 					}}
 				>
-					<AccountBalancesCard />
+					<ErrorBoundary sectionName={sectionNames.accountBalances} resetKey={ecosystem}>
+						<AccountBalancesCard />
+					</ErrorBoundary>
 				</Box>
 			</Box>
 		</>

@@ -1,10 +1,9 @@
+import { getUsdAmountPlaceholder } from '@/currency/helpers/currencyText';
 import {
 	formatDuration,
 	formatMultiplier,
 	formatNumber,
 	formatPercent,
-	formatUsd,
-	formatUsdAuto,
 } from '@/react/liveDashboard/helpers/formatting';
 import { getJourneyProgress } from '@/react/liveDashboard/helpers/milestones';
 import { liveDashboardConfig } from '@/react/liveDashboard/liveDashboard.config';
@@ -20,8 +19,15 @@ import {
 const { events: eventConfig, maxTimeMultiplier } = liveDashboardConfig;
 
 const PERCENT = 100;
-const USD_DECIMALS = 2;
+const ETH_PRICE_DECIMALS = 2;
 const TOKEN_PRICE_DECIMALS = 4;
+
+/**
+ * Event texts are saved in the browser, so they do not contain formatted money amounts. Each
+ * amount is a placeholder with the USD amount (see `src/currency/helpers/currencyText.ts`).
+ * `LiveEventItem` formats it in USD when the event is shown.
+ */
+const getMoneyText = getUsdAmountPlaceholder;
 
 interface DetectionContext {
 	previousSnapshot: LiveSnapshot;
@@ -43,7 +49,7 @@ const getChangePercent = (previousValue: number, currentValue: number) => {
 
 /**
  * USD value of a mintable token amount at the current price.
- * The live dashboard shows USD only. It does not show token amounts.
+ * The live dashboard shows money amounts only. It does not show token amounts.
  */
 const getMintableUsd = (amount: number, snapshot: LiveSnapshot) => Math.abs(amount) * snapshot.mintableTokenPriceUsd;
 
@@ -69,7 +75,7 @@ const detectEthPrice = ({ currentSnapshot, baselines }: DetectionContext): Event
 			type: LiveEventType.EthPrice,
 			tone: isUp ? LiveEventTone.Positive : LiveEventTone.Negative,
 			title: `Ethereum price went ${isUp ? 'up' : 'down'} ${formatPercent(Math.abs(changePercent))}`,
-			detail: `ETH is now ${formatUsd(currentSnapshot.ethPriceUsd, USD_DECIMALS)}.`,
+			detail: `ETH is now ${getMoneyText(currentSnapshot.ethPriceUsd, ETH_PRICE_DECIMALS)}.`,
 		},
 	];
 };
@@ -86,7 +92,7 @@ const detectTokenPrice = ({ currentSnapshot, baselines, tokenNames }: DetectionC
 			type: LiveEventType.TokenPrice,
 			tone: isUp ? LiveEventTone.Positive : LiveEventTone.Negative,
 			title: `${tokenNames.mintableTokenShortName} price went ${isUp ? 'up' : 'down'} ${formatPercent(Math.abs(changePercent))}`,
-			detail: `${tokenNames.mintableTokenShortName} is now ${formatUsd(currentSnapshot.mintableTokenPriceUsd, TOKEN_PRICE_DECIMALS)}.`,
+			detail: `${tokenNames.mintableTokenShortName} is now ${getMoneyText(currentSnapshot.mintableTokenPriceUsd, TOKEN_PRICE_DECIMALS)}.`,
 		},
 	];
 };
@@ -112,12 +118,12 @@ const detectPoolChange = ({ previousSnapshot, currentSnapshot, tokenNames }: Det
 
 	const { mintableTokenShortName } = tokenNames;
 	const ethUsd = getEthUsd(ethChange, currentSnapshot);
-	const tradeText = formatUsdAuto(ethUsd);
-	const liquidityText = formatUsdAuto(ethUsd + getMintableUsd(tokenChange, currentSnapshot));
+	const tradeText = getMoneyText(ethUsd);
+	const liquidityText = getMoneyText(ethUsd + getMintableUsd(tokenChange, currentSnapshot));
 	const poolUsd =
 		getEthUsd(currentSnapshot.poolEthAmount, currentSnapshot) +
 		getMintableUsd(currentSnapshot.poolMintableTokenAmount, currentSnapshot);
-	const poolText = `The pool now holds ${formatUsdAuto(poolUsd)}.`;
+	const poolText = `The pool now holds ${getMoneyText(poolUsd)}.`;
 
 	if (ethChange > 0 && tokenChange < 0) {
 		return [
@@ -168,7 +174,7 @@ const detectValidatorActivity = ({ previousSnapshot, currentSnapshot, tokenNames
 	const burnedChange = currentSnapshot.burnedAmount - previousSnapshot.burnedAmount;
 	const hasBurn = burnedChange > eventConfig.minTokenChange;
 	const hasMint = currentSnapshot.lastMintBlockNumber > previousSnapshot.lastMintBlockNumber;
-	const burnText = formatUsdAuto(getMintableUsd(burnedChange, currentSnapshot));
+	const burnText = getMoneyText(getMintableUsd(burnedChange, currentSnapshot));
 
 	if (hasMint && hasBurn && previousSnapshot.isAutomaticRecompoundingActive) {
 		return [
@@ -196,7 +202,7 @@ const detectValidatorActivity = ({ previousSnapshot, currentSnapshot, tokenNames
 					type: LiveEventType.Burned,
 					tone: LiveEventTone.Positive,
 					title: `${burnText} burned to this address`,
-					detail: `Lifetime burned: ${formatUsdAuto(getMintableUsd(currentSnapshot.burnedAmount, currentSnapshot))}.`,
+					detail: `Lifetime burned: ${getMoneyText(getMintableUsd(currentSnapshot.burnedAmount, currentSnapshot))}.`,
 				},
 			]
 		: [];
@@ -257,8 +263,8 @@ const detectNetworkBurn = ({ previousSnapshot, currentSnapshot }: DetectionConte
 		{
 			type: LiveEventType.NetworkBurn,
 			tone: LiveEventTone.Neutral,
-			title: `${formatUsdAuto(getMintableUsd(networkBurnChange, currentSnapshot))} burned by other validators`,
-			detail: `Network total burned: ${formatUsdAuto(getMintableUsd(currentSnapshot.networkBurnedAmount, currentSnapshot))}.`,
+			title: `${getMoneyText(getMintableUsd(networkBurnChange, currentSnapshot))} burned by other validators`,
+			detail: `Network total burned: ${getMoneyText(getMintableUsd(currentSnapshot.networkBurnedAmount, currentSnapshot))}.`,
 		},
 	];
 };
@@ -288,7 +294,7 @@ const getAwayEvent = ({ previousSnapshot, currentSnapshot }: DetectionContext): 
 	const awayBlocks = Math.max(0, currentSnapshot.blockNumber - previousSnapshot.blockNumber);
 	const generatedAmount = awayBlocks * currentSnapshot.mintPerBlockAmount;
 	const generatedText = currentSnapshot.isValidator
-		? ` This validator generated about ${formatUsdAuto(getMintableUsd(generatedAmount, currentSnapshot))}.`
+		? ` This validator generated about ${getMoneyText(getMintableUsd(generatedAmount, currentSnapshot))}.`
 		: '';
 	return {
 		type: LiveEventType.Away,

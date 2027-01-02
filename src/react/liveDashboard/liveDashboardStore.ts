@@ -117,9 +117,14 @@ export const useLiveDashboardStore = create<LiveDashboardState>()(
 		{
 			name: storageConfig.key,
 			version: storageConfig.version,
-			// Stored event texts come from an older text format. Keep the snapshots and baselines
-			// (so "while you were away" still works) and remove the old events.
-			migrate: (persistedState) => ({ ...(persistedState as PersistedLiveDashboardState), eventsByKey: {} }),
+			// Stored event texts of an older version come from an older text format. Keep the snapshots
+			// and baselines (so "while you were away" still works) and remove the old events.
+			// A browser that has a newer version (a later build was open in it) keeps its events:
+			// their texts have the format of this version.
+			migrate: (persistedState, persistedVersion) => {
+				const state = persistedState as PersistedLiveDashboardState;
+				return persistedVersion > storageConfig.version ? state : { ...state, eventsByKey: {} };
+			},
 			storage: createJSONStorage(() => localStorage),
 			partialize: (state) => ({
 				snapshotsByKey: state.snapshotsByKey,

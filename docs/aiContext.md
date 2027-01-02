@@ -957,3 +957,31 @@ facts are strong enough, and the mixed record is part of the credibility.
 - Automatic Recompounding is only available for Lockquidity (LOCK). FLUX and ArbiFLUX validators only have "Delegated Minting".
 - Datamine Gems (Market V2) is not in the UI anymore. A validator that uses the Market contract as its minter is shown as a normal delegated minter.
 - The smart contracts did not change. Code and variable names still use `HodlClicker`, `Game` and `GameFi`.
+
+// 2026-12-18: Smart account migration, "Self Minting" and "Delegated Minting" are back in the "Start Validator" dialog
+
+- The "Start Validator" dialog has these options: "Automatic Recompounding" (LOCK only, recommended), "Self Minting" (the connected address is the minter) and "Delegated Minting" (the user enters the address of the minter).
+- "Self Minting" and "Delegated Minting" set the minter in the token smart contract itself. The mint is `mintToAddress` of the token. The Batch Minter contract is not used for a new validator.
+- With "Delegated Minting", only the minter address can mint. The validator address cannot mint. The minter selects the address that gets the minted tokens. To change the minter, the validator must stop and start again, and the stop loses all unminted tokens and the time bonus.
+- A validator that already has the Batch Minter contract as its minter still mints through it and still has "Mint Settings". To change to a different minter, the validator stops and starts again.
+- Reason: DAM, FLUX, ArbiFLUX and LOCK are ERC-777 tokens. ERC-777 does not send or mint tokens to an account that has code and no `ERC777TokensRecipient` in the ERC-1820 registry. A smart account (EIP-7702, for example a MetaMask Smart Account) has code. The Batch Minter was the first solution for the mint. It did not solve the stop of a validator.
+- New solution: the "Smart account migration" notice in the dashboard. The "Migrate" button sends one transaction that registers a shared receiver contract (`SmartAccountTokensRecipient`) for the account in the ERC-1820 registry. After that, the mint to the account and the stop of its validator work. It is necessary one time for each account on each network.
+- While the receiver contract is not deployed on a network, the notice shows with no "Migrate" button. Until then, an EIP-7702 smart account (for example a MetaMask Smart Account) can change back to a standard account in the wallet.
+- The notice shows only after the account enabled its validator in the selected ecosystem (the "Enable" step is done, or the account has locked tokens).
+- The notice is about the displayed account (the address in the URL, or the connected account). The "Migrate" button shows only when the displayed account is the connected account. For a different account, the notice tells the user to select that account in the wallet.
+
+// 2026-12-19: The unminted balance uses the currency of the Settings dialog, all other amounts are in USD
+
+- The Settings dialog has a currency and an exchange rate (how much of the currency one USD is). The user enters the rate. The dashboard does not read it from a server.
+- Only the unminted balance uses this setting: the growing balance next to the Mint button, the unminted row of the forecasting calculator, and the Stop Validator warning.
+- Before this change the growing balance of the real time Liquidity Dashboard showed USD only.
+- All other money amounts are in USD: the token prices, the balances, the market cap and liquidity values, the monthly and yearly income, the burn income chart, the burn costs and the activity feed. A first version of this change converted them too. The owner decided against it on the same day.
+- All money amounts go through one of two formatters in `src/currency/` (`usdFormatter`, `useSettingsCurrencyFormatter`).
+- The currency symbol is the short one, so USD and CAD both show `$`. The unminted balance shows the currency code in its label, for example "Unminted balance (CAD)".
+
+// 2026-12-19: An exception no longer blocks the page
+
+- Before this change, an exception in one component replaced the full page with a "Something went wrong" screen.
+- Now each part of the page (each dashboard card, each dialog, the navigation, the page content) catches its own exceptions. Only the part with the error is hidden, and a short note shows in its place.
+- A red card at the top of the page shows the error, with "Try again", "Refresh page" and "Show details". The user can close the card and continue to use the other parts of the page.
+- A dialog that has an error closes. The next dialog opens as usual.
