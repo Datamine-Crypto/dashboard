@@ -8,6 +8,7 @@ import { decodeMulticall, encodeMulticall, EncodedMulticallResults } from '@/web
 import { getContracts, getSelectedAddress, getPublicClient } from '@/web3/utils/web3ProviderUtils';
 import { FindAccountStateContext } from '@/app/state/queries/web3/findAccountState/calls/context';
 import { buildAccountMulticall } from '@/app/state/queries/web3/findAccountState/calls/accountCalls';
+import { startSmartAccountMigrationRead } from '@/smartAccountMigration/queries/smartAccountMigrationRead';
 
 import {
 	getLockableTokenPoolReserves,
@@ -61,7 +62,18 @@ export const findAccountState: QueryHandler<AppState> = async ({ state }) => {
 		// Everything the multicall builders need, passed explicitly rather than captured.
 		const context: FindAccountStateContext = { config, ecosystem: state.ecosystem, isArbitrumMainnet, addressToFetch };
 
-		const multicallData = buildAccountMulticall(context);
+		// Smart account migration: one registry entry in the batch and the account code, for each account.
+		// The connected account is the one that can migrate. The displayed account (`addressToFetch`) is
+		// the one that the notice is about. A second read is made only when they are different accounts.
+		const smartAccountMigrationRead = await startSmartAccountMigrationRead({
+			publicClient,
+			layer: config.layer,
+			chainId: config.chainId,
+			connectedAddress: selectedAddress,
+			displayedAddress: addressToFetch,
+		});
+
+		const multicallData = { ...buildAccountMulticall(context), ...smartAccountMigrationRead.multicallCalls };
 
 		const calls = encodeMulticall(multicallData);
 		if (!contracts.multicall) {
@@ -144,6 +156,8 @@ export const findAccountState: QueryHandler<AppState> = async ({ state }) => {
 			wrappedEthFluxUniswapAddressBalance
 		);
 
+		const smartAccountMigrationStatuses = await smartAccountMigrationRead.getStatuses(multiCallDecodedResultsRecord);
+
 		const uniswapV4PoolsReserves = getUniswapV4PoolsReserves(
 			config.uniswapV4LiquidityPools ?? [],
 			multiCallDecodedResultsRecord,
@@ -179,6 +193,8 @@ export const findAccountState: QueryHandler<AppState> = async ({ state }) => {
 			addressDetails,
 			addressTokenDetails,
 			currentAddressHodlClickerAddressLock,
+			smartAccountMigration: smartAccountMigrationStatuses.connectedAccount,
+			displayedSmartAccountMigration: smartAccountMigrationStatuses.displayedAccount,
 		};
 	};
 

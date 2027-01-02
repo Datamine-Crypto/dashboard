@@ -2,6 +2,9 @@ import { Box } from '@mui/material';
 import React, { lazy, Suspense } from 'react';
 import { tss } from 'tss-react/mui';
 
+import { commonLanguage } from '@/app/state/commonLanguage';
+import { appErrorsConfig } from '@/errors/appErrors/appErrors.config';
+import ErrorBoundary from '@/errors/appErrors/components/ErrorBoundary';
 import { useAppStore, dispatch as appDispatch } from '@/react/utils/appStore';
 import LoadingDialog from '@/react/elements/Dialogs/LoadingDialog';
 import CenteredLoading from '@/react/elements/Fragments/CenteredLoading';
@@ -25,6 +28,13 @@ const HodlClickerPage = lazy(() => import('@/react/pages/HodlClickerPage'));
 const HomePage = lazy(() => import('@/react/pages/HomePage'));
 const RealtimeRewardsGameFiPage = lazy(() => import('@/react/pages/gamefi/RealtimeRewardsGameFiPage'));
 const HodlClickerRushGameFiPage = lazy(() => import('@/react/pages/gamefi/HodlClickerRushGameFiPage'));
+
+const { sectionNames } = appErrorsConfig;
+
+/** A help article that throws is closed, so it does not stay open in the app state with nothing on screen. */
+const closeHelpArticle = () => {
+	appDispatch({ type: commonLanguage.commands.Help.CloseArticle });
+};
 
 const useStyles = tss.create(() => ({
 	pageContainer: {
@@ -54,6 +64,9 @@ const useStyles = tss.create(() => ({
  * - Help dialog
  * - Dialogs
  * - Pending queries fragment
+ *
+ * Each part is in its own error boundary. An exception in one part hides only that part, and
+ * the red error card at the top of the page shows the error (see `src/errors/appErrors/`).
  */
 const PageFragment: React.FC = () => {
 	const { classes } = useStyles();
@@ -65,12 +78,14 @@ const PageFragment: React.FC = () => {
 	);
 
 	useRouter(appDispatch, ecosystem);
+	const pageDetails = getPageDetails();
+	// A page that threw renders again when the user goes to a different page or address
+	const pageResetKey = `${pageDetails.page}:${pageDetails.address ?? ''}`;
 	/**
 	 * Renders the appropriate page component based on the current route.
 	 * @returns The React component for the current page.
 	 */
 	const getPage = () => {
-		const pageDetails = getPageDetails();
 		switch (pageDetails.page) {
 			case Page.Dashboard:
 				return <DashboardPage address={pageDetails.address as string | null} />;
@@ -131,16 +146,29 @@ const PageFragment: React.FC = () => {
 	return (
 		<>
 			<Box className={classes.pageContainer}>
-				{getAppBar()}
-				<MainDrawer />
+				<ErrorBoundary sectionName={sectionNames.navigation} isPlaceholderHidden>
+					{getAppBar()}
+					<MainDrawer />
+				</ErrorBoundary>
 				<Box className={classes.contentContainer}>
 					<Suspense fallback={<CenteredLoading />}>
 						<Suspense fallback={<LoadingDialog />}>
-							{getHelpDialog()}
+							<ErrorBoundary
+								sectionName={sectionNames.dialog}
+								resetKey={helpArticle?.id ?? null}
+								isPlaceholderHidden
+								onError={closeHelpArticle}
+							>
+								{getHelpDialog()}
+							</ErrorBoundary>
 							{getDialog()}
-							{getPendingQueries()}
+							<ErrorBoundary sectionName={sectionNames.dialog} isPlaceholderHidden>
+								{getPendingQueries()}
+							</ErrorBoundary>
 						</Suspense>
-						{getPage()}
+						<ErrorBoundary sectionName={sectionNames.pageContent} resetKey={pageResetKey}>
+							{getPage()}
+						</ErrorBoundary>
 					</Suspense>
 				</Box>
 			</Box>

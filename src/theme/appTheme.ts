@@ -224,6 +224,23 @@ export const framedPageNoticeStyles = {
 } as const;
 
 /**
+ * Colors of the red error card at the top of the page
+ * (`src/errors/appErrors/components/AppErrorCard.tsx`).
+ */
+export const appErrorCardColors = {
+	/** Background of the card. */
+	surface: appPalette.errorSurface,
+	/** Outline of the card and its icon. */
+	border: appPalette.error,
+	/** Title and error messages. */
+	text: appPalette.textPrimary,
+	/** Supporting text on the card. */
+	mutedText: appPalette.textSecondary,
+	/** Background of the technical details. */
+	detailsBackground: appPalette.secondaryBackground,
+} as const;
+
+/**
  * Colors of the live (real time) layer of the Liquidity Dashboard: block progress, growing
  * balances, multipliers and the activity feed.
  */

@@ -22,6 +22,14 @@ import { GetSetMintSettingsResponseQuery } from '@/app/state/queries/web3/batchM
 import { GetMarketBurnFluxResponseQuery, GetDepositMarketResponseQuery } from '@/app/state/queries/web3/MarketQueries';
 import { Gem } from '@/react/elements/Fragments/DatamineGemsGame';
 import { HelpArticle } from '@/app/helpArticles';
+import {
+	getDisplayedSmartAccountMigration,
+	isSmartAccountMigrationAvailable,
+	isSmartAccountMigrationNecessary,
+	isSmartAccountMigrationPending,
+} from '@/smartAccountMigration/helpers/migrationStatus';
+import { getOpenMigrationDialogState } from '@/smartAccountMigration/helpers/migrationDialog';
+import { SmartAccountMigrationDialogSource } from '@/smartAccountMigration/smartAccountMigration.types';
 
 /**
  * State for a command that got an address that is not valid (see `getValidAddress`).
@@ -532,6 +540,41 @@ export const handleCommand = (state: AppState, command: ReducerCommand) => {
 				...state,
 				error: null,
 				...withQueries([{ type: commonLanguage.queries.GameFi.GetResumeGameResponse }]),
+			};
+		}
+		case commonLanguage.commands.SmartAccount.ShowMigrationDialog: {
+			const displayedStatus = getDisplayedSmartAccountMigration(state);
+			if (!displayedStatus) {
+				return state;
+			}
+			return {
+				...state,
+				...getOpenMigrationDialogState(state, {
+					accountAddress: displayedStatus.accountAddress,
+					source: SmartAccountMigrationDialogSource.Detected,
+					returnDialog: null,
+				}),
+			};
+		}
+		case commonLanguage.commands.SmartAccount.Migrate: {
+			// One migration transaction at a time
+			if (isSmartAccountMigrationPending(state.pendingQueries)) {
+				return state;
+			}
+
+			// Only for the state that shows the "Migrate" button. The query handler reads all facts again
+			const { smartAccountMigration } = state;
+			if (
+				!isSmartAccountMigrationNecessary(smartAccountMigration) ||
+				!isSmartAccountMigrationAvailable(smartAccountMigration)
+			) {
+				return state;
+			}
+
+			return {
+				...state,
+				error: null,
+				...withQueries([{ type: commonLanguage.queries.SmartAccount.GetMigrateResponse }]),
 			};
 		}
 		case commonLanguage.commands.Dialog.DismissPendingAction:

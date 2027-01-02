@@ -10,7 +10,8 @@ import { OpenInNew, Stop, Whatshot, Settings } from '@mui/icons-material';
 // Interfaces for dialog types, Flux address details, lock, token details, and token enum
 import { DialogType, Token } from '@/app/interfaces';
 // Helper functions for decimal conversion, burn ratio calculation, and price toggling
-import { formatBigInt, getPriceToggle } from '@/utils/mathHelpers';
+import { formatBigInt, getUsdAmount } from '@/utils/mathHelpers';
+import { usdFormatter } from '@/currency/helpers/currencyFormat';
 // Styling utility from tss-react
 import { tss } from 'tss-react/mui';
 // Ecosystem configuration getter
@@ -206,7 +207,7 @@ export const AccountBalancesCard: React.FC = React.memo(function AccountBalances
 			);
 		};
 		const getFluxAmountUSD = () => {
-			const balanceInUsdc = `$${getPriceToggle({ value: balances.fluxToken, inputToken: Token.Mintable, outputToken: Token.USDC, balances, round: 2 })}`;
+			const balanceInUsdc = usdFormatter.format(getUsdAmount(balances.fluxToken, Token.Mintable, balances));
 			return <>{balanceInUsdc}</>;
 		};
 		return (
@@ -230,7 +231,7 @@ export const AccountBalancesCard: React.FC = React.memo(function AccountBalances
 			);
 		};
 		const getDamBalanceUSD = () => {
-			const balanceInUsdc = `$${getPriceToggle({ value: balances.damToken, inputToken: Token.Lockable, outputToken: Token.USDC, balances, round: 2 })}`;
+			const balanceInUsdc = usdFormatter.format(getUsdAmount(balances.damToken, Token.Lockable, balances));
 			return <>{balanceInUsdc}</>;
 		};
 		return (
@@ -323,7 +324,7 @@ export const AccountBalancesCard: React.FC = React.memo(function AccountBalances
 			);
 		};
 		const getLockedInAmountUSD = () => {
-			const lockedInUsdc = `$${getPriceToggle({ value: addressLock.amount, inputToken: Token.Lockable, outputToken: Token.USDC, balances, round: 2 })}`;
+			const lockedInUsdc = usdFormatter.format(getUsdAmount(addressLock.amount, Token.Lockable, balances));
 			return <>{lockedInUsdc}</>;
 		};
 		return (
@@ -347,7 +348,7 @@ export const AccountBalancesCard: React.FC = React.memo(function AccountBalances
 			);
 		};
 		const getFluxBurnedBalanceUSD = () => {
-			const balanceInUsdc = `$${getPriceToggle({ value: addressLock.burnedAmount, inputToken: Token.Mintable, outputToken: Token.USDC, balances, round: 2 })}`;
+			const balanceInUsdc = usdFormatter.format(getUsdAmount(addressLock.burnedAmount, Token.Mintable, balances));
 			return <>{balanceInUsdc}</>;
 		};
 		return (

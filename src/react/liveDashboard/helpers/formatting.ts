@@ -17,33 +17,8 @@ export const formatNumber = (value: number, decimals: number) => {
 	});
 };
 
-/** Formats a USD amount with a `$` prefix. */
-export const formatUsd = (value: number, decimals: number) => `$${formatNumber(value, decimals)}`;
-
-/** Decimals of a USD amount of one dollar or more. */
-const USD_DECIMALS = 2;
-/** Digits shown after the leading zeros of a USD amount below one dollar. */
-const SMALL_USD_SIGNIFICANT_DIGITS = 3;
-/** Most decimals a USD amount can show. */
-const MAX_USD_DECIMALS = 12;
-
-/**
- * Formats a USD amount and selects the decimals from its size.
- * One dollar or more shows cents ("$850.00"). A smaller amount shows its first significant
- * digits ("$0.0000265"), so a small gain does not show as "$0.00".
- */
-export const formatUsdAuto = (value: number) => {
-	const absoluteValue = Math.abs(value);
-	if (!Number.isFinite(absoluteValue) || absoluteValue === 0 || absoluteValue >= 1) {
-		return formatUsd(value, USD_DECIMALS);
-	}
-	const leadingZeroDecimals = Math.ceil(-Math.log10(absoluteValue)) - 1;
-	const decimals = Math.min(
-		MAX_USD_DECIMALS,
-		Math.max(USD_DECIMALS, leadingZeroDecimals + SMALL_USD_SIGNIFICANT_DIGITS)
-	);
-	return formatUsd(value, decimals);
-};
+// Money amounts are not formatted here. Use `usdFormatter` (`src/currency/`). Only the unminted
+// balance uses the currency of the Settings dialog (`useSettingsCurrencyFormatter`).
 
 /** Formats a multiplier, for example "2.31x". */
 export const formatMultiplier = (multiplier: number) => `${formatNumber(multiplier, 2)}x`;

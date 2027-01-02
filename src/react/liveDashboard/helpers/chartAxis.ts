@@ -1,7 +1,7 @@
 /** A tick step is one of these values times a power of ten, so the labels are round numbers. */
 const ROUND_STEP_FACTORS = [1, 2, 5, 10];
 const DECIMAL_BASE = 10;
-/** Decimals of a USD tick label when the step is below one dollar. */
+/** Decimals of a money tick label when the step is below one unit of the currency. */
 const MIN_FRACTION_DECIMALS = 2;
 
 export interface AxisTicks {

@@ -17,8 +17,8 @@ import { getEcosystemConfig as getConfig } from '@/app/configs/config';
 
 import { Token } from '@/app/interfaces';
 import { theme } from '@/react/utils/theme';
-import { formatMoney } from '@/utils/formatMoney';
-import { formatBigInt, getFormattedMultiplier, getPriceToggle } from '@/utils/mathHelpers';
+import { formatBigInt, getFormattedMultiplier, getUsdAmount } from '@/utils/mathHelpers';
+import { useSettingsCurrencyFormatter } from '@/currency/hooks/useSettingsCurrencyFormatter';
 import Web3ErrorDialog from '@/react/elements/Dialogs/Web3ErrorDialog';
 import { useShallow } from 'zustand/react/shallow';
 import { dispatch as appDispatch } from '@/react/utils/appStore';
@@ -26,22 +26,22 @@ import { appPalette } from '@/theme/appTheme';
 
 const localConfig = {
 	/**
-	 * IF a person will lose at least $5, show a warning message
+	 * IF a person will lose at least this amount in USD, show a warning message
 	 */
 	amountToLoseWarningThreshold: 5,
 };
 
 const UnlockDialog: React.FC = () => {
-	const { addressDetails, error, ecosystem, balances, clientSettings, addressLock } = useAppStore(
+	const { addressDetails, error, ecosystem, balances, addressLock } = useAppStore(
 		useShallow((state) => ({
 			addressDetails: state.addressDetails,
 			error: state.error,
 			ecosystem: state.ecosystem,
 			balances: state.balances,
-			clientSettings: state.clientSettings,
 			addressLock: state.addressLock,
 		}))
 	);
+	const settingsCurrencyFormatter = useSettingsCurrencyFormatter();
 
 	const amount = formatBigInt(addressLock?.amount ?? null);
 	if (!addressDetails) {
@@ -69,20 +69,12 @@ const UnlockDialog: React.FC = () => {
 			return addressDetails.mintAmount;
 		};
 		const mintAmount = getMintAmount();
-		const balanceInUsdc = getPriceToggle({
-			value: mintAmount,
-			inputToken: Token.Mintable,
-			outputToken: Token.USDC,
-			balances,
-			round: 6,
-			removeCommas: true,
-		});
-		const unmintedUsdAmount = parseFloat(balanceInUsdc);
-		if (unmintedUsdAmount < localConfig.amountToLoseWarningThreshold) {
+		const unmintedUsdAmount = getUsdAmount(mintAmount, Token.Mintable, balances);
+		// Also no warning while the prices are not loaded (the amount is then not a number)
+		if (!(unmintedUsdAmount >= localConfig.amountToLoseWarningThreshold)) {
 			return null;
 		}
-		const amount = unmintedUsdAmount * clientSettings.priceMultiplier;
-		const moneyAmount = formatMoney({ amount, currency: clientSettings.currency });
+		const moneyAmount = settingsCurrencyFormatter.format(unmintedUsdAmount);
 		return (
 			<Box
 				sx={{
@@ -104,12 +96,13 @@ const UnlockDialog: React.FC = () => {
 								display: 'inline',
 							}}
 						>
-							{moneyAmount} {clientSettings.currency}
+							{moneyAmount} {settingsCurrencyFormatter.currencyCode}
 						</Box>{' '}
 						IN UNMINTED {mintableTokenShortName}. IF YOU CONTINUE THIS UNMINTED AMOUNT WILL BE LOST!
 					</Box>
-					If you are seeing this warning it means you have at least $5.00 in unminted {mintableTokenShortName}! Please
-					mint your {mintableTokenShortName} first before continuing.
+					If you are seeing this warning it means you have at least{' '}
+					{settingsCurrencyFormatter.format(localConfig.amountToLoseWarningThreshold)} in unminted{' '}
+					{mintableTokenShortName}! Please mint your {mintableTokenShortName} first before continuing.
 				</Alert>
 			</Box>
 		);

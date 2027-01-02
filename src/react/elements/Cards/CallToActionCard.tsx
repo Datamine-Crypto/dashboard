@@ -38,7 +38,8 @@ import {
 import { Dayjs } from 'dayjs';
 import { Layer } from '@/app/configs/config.common';
 import { DialogType, Token } from '@/app/interfaces';
-import { formatMoney } from '@/utils/formatMoney';
+import { usdFormatter } from '@/currency/helpers/currencyFormat';
+import { useSettingsCurrencyFormatter } from '@/currency/hooks/useSettingsCurrencyFormatter';
 import { isSameAddress } from '@/utils/addressHelpers';
 import { getForecastBlocks, getForecastDate, getStartOfTodayMs } from '@/utils/forecastDateHelpers';
 import LiveBalanceTicker from '@/react/liveDashboard/components/LiveBalanceTicker';
@@ -57,8 +58,10 @@ import {
 	getFormattedMultiplier,
 	getPriceToggle,
 	getPriceToggleBig,
+	getUsdAmount,
 	TIME_BONUS_FULL_BLOCKS,
 } from '@/utils/mathHelpers';
+import { currencyConfig } from '@/currency/currency.config';
 import LightTooltip from '@/react/elements/LightTooltip';
 import { tss } from 'tss-react/mui';
 import { getEcosystemConfig as getConfig, getEcosystemConfig } from '@/app/configs/config';
@@ -68,6 +71,9 @@ import { LocalizationProviderProps } from '@mui/x-date-pickers/LocalizationProvi
 import { MobileDatePickerProps } from '@mui/x-date-pickers/MobileDatePicker';
 import { AdapterDayjs as AdapterDayjsType } from '@mui/x-date-pickers/AdapterDayjs';
 import { appPalette, colors } from '@/theme/appTheme';
+
+/** Decimals of the amounts in the tooltip of the forecast amount (with and without multipliers). */
+const MULTIPLIER_TOOLTIP_DECIMALS = 6;
 
 const useStyles = tss.create(() => ({
 	progressBarLeft: {
@@ -139,7 +145,6 @@ const CallToActionCard: React.FC = () => {
 		addressTokenDetails,
 		balances,
 		forecastSettings,
-		clientSettings,
 		ecosystem,
 		connectionMethod,
 		currentAddressHodlClickerAddressLock,
@@ -152,7 +157,6 @@ const CallToActionCard: React.FC = () => {
 			addressTokenDetails: state.addressTokenDetails,
 			balances: state.balances,
 			forecastSettings: state.forecastSettings,
-			clientSettings: state.clientSettings,
 			ecosystem: state.ecosystem,
 			connectionMethod: state.connectionMethod,
 			currentAddressHodlClickerAddressLock: state.currentAddressHodlClickerAddressLock,
@@ -160,6 +164,8 @@ const CallToActionCard: React.FC = () => {
 	);
 	const { classes } = useStyles();
 	const dispatch = appDispatch;
+	// The unminted balance is in the currency of the Settings dialog. All other amounts are in USD.
+	const settingsCurrencyFormatter = useSettingsCurrencyFormatter();
 
 	const {
 		isArbitrumOnlyToken,
@@ -427,14 +433,16 @@ const CallToActionCard: React.FC = () => {
 						inputToken: Token.Mintable,
 						outputToken: Token.USDC,
 						balances,
-						round: 6,
+						round: MULTIPLIER_TOOLTIP_DECIMALS,
+						removeCommas: true,
 					});
 					const blanceWitMaxBonusesInUsdc = getPriceToggle({
 						value: rawAmount * BigInt(3 * maxBurnMultiplier),
 						inputToken: Token.Mintable,
 						outputToken: Token.USDC,
 						balances,
-						round: 6,
+						round: MULTIPLIER_TOOLTIP_DECIMALS,
+						removeCommas: true,
 					});
 					const getMintAmount = () => {
 						if (forecastSettings.enabled) {
@@ -465,7 +473,12 @@ const CallToActionCard: React.FC = () => {
 								return (
 									<TableRow>
 										<TableCell>With x{3 * maxBurnMultiplier} Multiplier</TableCell>
-										<TableCell align="right">${blanceWitMaxBonusesInUsdc}</TableCell>
+										<TableCell align="right">
+											{settingsCurrencyFormatter.format(
+												parseFloat(blanceWitMaxBonusesInUsdc),
+												MULTIPLIER_TOOLTIP_DECIMALS
+											)}
+										</TableCell>
 									</TableRow>
 								);
 							};
@@ -475,7 +488,12 @@ const CallToActionCard: React.FC = () => {
 										<TableBody>
 											<TableRow>
 												<TableCell width={20}>Without Multipliers</TableCell>
-												<TableCell align="right">${blanceWithoutBonusesInUsdc}</TableCell>
+												<TableCell align="right">
+													{settingsCurrencyFormatter.format(
+														parseFloat(blanceWithoutBonusesInUsdc),
+														MULTIPLIER_TOOLTIP_DECIMALS
+													)}
+												</TableCell>
 											</TableRow>
 											{getMaxMultipliers()}
 										</TableBody>
@@ -483,8 +501,7 @@ const CallToActionCard: React.FC = () => {
 								</>
 							);
 						};
-						const amount = parseFloat(balanceInUsdc) * clientSettings.priceMultiplier;
-						const moneyAmount = formatMoney({ amount, currency: clientSettings.currency });
+						const moneyAmount = settingsCurrencyFormatter.format(parseFloat(balanceInUsdc));
 						return (
 							<>
 								<LightTooltip title={getMintTooltip()}>
@@ -497,14 +514,14 @@ const CallToActionCard: React.FC = () => {
 												display: 'inline',
 											}}
 										>
-											{clientSettings.currency}
+											{settingsCurrencyFormatter.currencyCode}
 										</Typography>
 									</Box>
 								</LightTooltip>
 							</>
 						);
 					};
-					const { isTargetReached, fluxRequiredToBurn, fluxRequiredToBurnInUsdc } = getRequiredFluxToBurn({
+					const { isTargetReached, fluxRequiredToBurn, fluxRequiredToBurnUsd } = getRequiredFluxToBurn({
 						addressDetails,
 						addressLock,
 						balances,
@@ -527,7 +544,7 @@ const CallToActionCard: React.FC = () => {
 											fontWeight: 'bold',
 										}}
 									>
-										{fluxRequiredToBurnInUsdc}
+										{usdFormatter.format(fluxRequiredToBurnUsd)}
 									</Box>
 								</>
 							);
@@ -924,21 +941,15 @@ const CallToActionCard: React.FC = () => {
 								);
 							case BurnTargetStatus.BurnRequired: {
 								const actualFluxRequiredToBurn = fluxRequiredToBurn.mul(new Big(10).pow(18)).round(0).toFixed();
-								const amountToBurnUsd = getPriceToggle({
-									value: BigInt(actualFluxRequiredToBurn),
-									inputToken: Token.Mintable,
-									outputToken: Token.USDC,
-									balances,
-									round: 2,
-								});
+								const amountToBurnUsd = getUsdAmount(BigInt(actualFluxRequiredToBurn), Token.Mintable, balances);
 								return (
 									<>
 										{' (~'}
 										<strong style={{ color: appPalette.highlight }}>
 											{numberWithCommas(fluxRequiredToBurn.toFixed(4))} {mintableTokenShortName}
 										</strong>{' '}
-										/ <strong style={{ color: appPalette.highlight }}>${amountToBurnUsd}</strong> left to burn for{' '}
-										{targetBurnMultiplierText}
+										/ <strong style={{ color: appPalette.highlight }}>{usdFormatter.format(amountToBurnUsd)}</strong>{' '}
+										left to burn for {targetBurnMultiplierText}
 										{')'}
 									</>
 								);
@@ -994,7 +1005,7 @@ const CallToActionCard: React.FC = () => {
 											}}
 										>
 											<TextField
-												label="Price"
+												label={`Price (${currencyConfig.baseCurrencyCode})`}
 												variant="outlined"
 												size="small"
 												value={forecastSettings.forecastFluxPrice}
@@ -1063,14 +1074,8 @@ const CallToActionCard: React.FC = () => {
 						if (lockedAmount.toString() === '0') {
 							return null;
 						}
-						const usdcAmount = getPriceToggle({
-							value: BigInt(lockedAmount.toFixed(0)),
-							inputToken: Token.Lockable,
-							outputToken: Token.USDC,
-							balances,
-							round: 2,
-						});
-						return `($${usdcAmount})`;
+						const lockedUsdAmount = getUsdAmount(BigInt(lockedAmount.toFixed(0)), Token.Lockable, balances);
+						return `(${usdFormatter.format(lockedUsdAmount)})`;
 					};
 
 					const getBottomRightText = () => {

@@ -17,6 +17,7 @@ import {
 import { getFullHelpArticle } from '@/app/state/queries/web3/help/GetFullHelpArticle';
 import { getPauseGameResponse } from '@/app/state/queries/web3/gamefi/GetPauseGameResponse';
 import { getResumeGameResponse } from './queries/web3/gamefi/GetResumeGameResponse';
+import { getSmartAccountMigrationResponse } from '@/smartAccountMigration/queries/GetSmartAccountMigrationResponse';
 import { withNetworkGuard } from '@/web3/utils/networkGuard';
 // This module executes the asynchronous Web3 operations requested by the sideEffectReducer.
 // Each function here corresponds to a specific blockchain interaction (e.g., minting, burning, reading contract data).
@@ -92,6 +93,11 @@ export const queryHandlers = {
 	 * Resumes current GameFi game
 	 */
 	[commonLanguage.queries.GameFi.GetResumeGameResponse]: withNetworkGuard(getResumeGameResponse),
+
+	/**
+	 * Registers the shared ERC-777 receiver for the connected smart account in the ERC-1820 registry.
+	 */
+	[commonLanguage.queries.SmartAccount.GetMigrateResponse]: withNetworkGuard(getSmartAccountMigrationResponse),
 };
 
 export default queryHandlers;

@@ -3,6 +3,7 @@ import {
 	humanMessageHeuristics,
 	passthroughWeb3Error,
 	viemNoiseMarkers,
+	web3ErrorPlainText,
 	web3ErrorRules,
 	type Web3ErrorRule,
 	type Web3ErrorSeverity,
@@ -225,4 +226,34 @@ export const parseWeb3Error = (error: unknown): ParsedWeb3Error => {
 		technicalDetails,
 		isUserRejection: false,
 	};
+};
+
+/** Punctuation that ends a sentence. A part that ends with one of these gets no `sentenceEnd`. */
+const SENTENCE_END_PATTERN = /[.!?]$/;
+
+/** Makes one part of the plain text a full sentence, so the next part does not run into it. */
+const asSentence = (textPart: string): string => {
+	const trimmedTextPart = textPart.trim();
+	return SENTENCE_END_PATTERN.test(trimmedTextPart)
+		? trimmedTextPart
+		: `${trimmedTextPart}${web3ErrorPlainText.sentenceEnd}`;
+};
+
+/**
+ * Gives a parsed error as one plain text: the message, then the revert reason, then the next step.
+ *
+ * Use it only where `Web3ErrorDialog` cannot render the error (for example a dialog that takes
+ * a title and a message). It never includes the raw technical details. For that reason it also
+ * leaves out the suggestion of the fallback error, which refers to the technical details panel.
+ */
+export const getParsedWeb3ErrorText = (parsedError: ParsedWeb3Error): string => {
+	const { id, message, revertReason, suggestion } = parsedError;
+	const revertReasonText =
+		revertReason && !message.includes(revertReason) ? `${web3ErrorPlainText.revertReasonLabel} ${revertReason}` : null;
+	const suggestionText = id === fallbackWeb3Error.id ? null : suggestion;
+
+	return [message, revertReasonText, suggestionText]
+		.filter((textPart): textPart is string => Boolean(textPart))
+		.map(asSentence)
+		.join(' ');
 };

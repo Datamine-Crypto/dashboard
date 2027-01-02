@@ -15,6 +15,8 @@ import { marketAbi } from '@/web3/abis/games/datamineGems';
 import { gameHodlClickerAbi } from '@/web3/abis/games/gameHodlClicker';
 import { multicallAbi } from '@/web3/abis/multicall';
 import { uniswapPairV3Abi } from '@/web3/abis/uniswapPairV3';
+import { erc1820RegistryAbi } from '@/web3/abis/erc1820Registry';
+import { smartAccountMigrationConfig } from '@/smartAccountMigration/smartAccountMigration.config';
 
 import { getEcosystemConfig } from '@/app/configs/config';
 import { Ecosystem, Layer } from '@/app/configs/config.common';
@@ -163,6 +165,9 @@ export const getContracts = (publicClient: PublicClient, ecosystem: Ecosystem) =
 		uniswapV3UsdcEthToken: createContract(config.uniswapV3UsdcEthTokenContractAddress, uniswapPairV3Abi),
 
 		multicall: createContract(config.uniswapMulticallAdress, multicallAbi),
+
+		// ERC-1820 registry (smart account migration). Same address on each network
+		erc1820Registry: createContract(smartAccountMigrationConfig.erc1820RegistryAddress, erc1820RegistryAbi),
 	};
 };
 

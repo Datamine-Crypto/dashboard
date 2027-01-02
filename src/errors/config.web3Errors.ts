@@ -180,3 +180,14 @@ export const web3ErrorDialogText = {
 	copiedButton: 'Copied',
 	closeButton: 'Close',
 };
+
+/**
+ * Copy for the plain text form of an error (`getParsedWeb3ErrorText`). It is used where the
+ * error dialog with its technical details panel cannot show.
+ */
+export const web3ErrorPlainText = {
+	/** Shown in front of the revert reason. */
+	revertReasonLabel: 'Reported by the contract:',
+	/** Put after a part of the text that does not end with punctuation. */
+	sentenceEnd: '.',
+};
